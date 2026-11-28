@@ -433,7 +433,7 @@
     <string name="lightbox_close">Đóng</string>
     <string name="lightbox_open">Mở bằng ứng dụng khác</string>
     <string name="lightbox_download">Lưu vào Downloads</string>
-    <string name="lightbox_saved">Đã lưu vào Downloads/MD3 Agent</string>
+    <string name="lightbox_saved">Đã lưu vào Downloads/Fugu</string>
     <string name="lightbox_save_failed">Không lưu được hình ảnh</string>
     <string name="lightbox_load_failed">Không tải được hình ảnh</string>
     <string name="picture_unavailable">Chưa tải được ảnh</string>
@@ -632,7 +632,7 @@
     <string name="about_update_not_published">Chưa có bản phát hành công khai</string>
     <string name="about_update_unreachable">Không kết nối được GitHub, hãy thử lại sau</string>
     <string name="about_source">Mã nguồn</string>
-    <string name="about_source_summary">github.com/huecoder/md3-agent</string>
+    <string name="about_source_summary">github.com/iAmF1sh/Fugu</string>
     <string name="about_license">Giấy phép</string>
     <string name="about_license_summary">GNU GPL v3.0</string>
     <string name="about_third_party">Tài nguyên bên thứ ba</string>
@@ -658,8 +658,8 @@
     <string name="chat_tool_diagram">Sơ đồ %1$s</string>
     <string name="tools_show_diagram_title">Hiện sơ đồ</string>
     <string name="tools_show_diagram_summary">Vẽ kế hoạch và quy trình thành các khối có mũi tên</string>
-    <string name="phone_control_label">Điều khiển điện thoại của MD3 Agent</string>
-    <string name="phone_control_description">Cho phép trợ lý MD3 Agent đọc màn hình và chạm, nhập, cuộn thay bạn khi bạn yêu cầu. Mỗi hành động đều hỏi ý bạn trừ khi bạn cho phép trong cài đặt công cụ. Không có gì từ màn hình rời khỏi điện thoại ngoài những gì được gửi tới mô hình bạn đã chọn.</string>
+    <string name="phone_control_label">Điều khiển điện thoại của Fugu</string>
+    <string name="phone_control_description">Cho phép trợ lý Fugu đọc màn hình và chạm, nhập, cuộn thay bạn khi bạn yêu cầu. Mỗi hành động đều hỏi ý bạn trừ khi bạn cho phép trong cài đặt công cụ. Không có gì từ màn hình rời khỏi điện thoại ngoài những gì được gửi tới mô hình bạn đã chọn.</string>
     <string name="permission_phone_control">Điều khiển điện thoại</string>
     <string name="permission_phone_control_summary">Dịch vụ trợ năng để trợ lý đọc màn hình và chạm thay bạn</string>
     <string name="tools_category_phone">Điều khiển điện thoại</string>

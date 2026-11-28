@@ -14,15 +14,15 @@ val signingProperties = Properties().apply {
 }
 
 android {
-    namespace = "dev.huecoder.md3agent"
+    namespace = "dev.fish.fugu"
     compileSdk = 37
 
     defaultConfig {
-        applicationId = "dev.huecoder.md3agent"
+        applicationId = "dev.fish.fugu"
         minSdk = 29
         targetSdk = 36
-        versionCode = 12
-        versionName = "0.9.6"
+        versionCode = 1
+        versionName = "0.1.0"
 
         ndk { abiFilters += "arm64-v8a" }
     }

@@ -1,5 +1,5 @@
 <h1 align="center">
-  <img src="docs/header.svg" alt="MD3 Agent" width="563">
+  <img src="docs/header.svg" alt="Fugu" width="563">
 </h1>
 
 <p align="center">
@@ -12,7 +12,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/huecoder/MD3-Agent/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/huecoder/MD3-Agent?style=flat-square"></a>
+  <a href="https://github.com/iAmF1sh/Fugu/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/iAmF1sh/Fugu?style=flat-square"></a>
   <a href="LICENSE"><img alt="License: GPL v3" src="https://img.shields.io/badge/license-GPLv3-blue?style=flat-square"></a>
   <img alt="Android 10 and up" src="https://img.shields.io/badge/Android-10%2B-3DDC84?style=flat-square&logo=android&logoColor=white">
   <img alt="Kotlin" src="https://img.shields.io/badge/Kotlin-2.4-7F52FF?style=flat-square&logo=kotlin&logoColor=white">
@@ -32,7 +32,7 @@
 
 ## What it is
 
-MD3 Agent talks to the model provider you choose and hands the model a set of tools. Ask it to check the weather, read a web page, run a Python script, set a reminder, sort a folder or tap through another app, and it does that on your phone. Every tool has an Off, Ask or Auto switch, and the risky ones ask first by default.
+Fugu talks to the model provider you choose and hands the model a set of tools. Ask it to check the weather, read a web page, run a Python script, set a reminder, sort a folder or tap through another app, and it does that on your phone. Every tool has an Off, Ask or Auto switch, and the risky ones ask first by default.
 
 It is only a client. There is no backend, no sign-up and no telemetry. Chats live in a local database, API keys are encrypted with the Android Keystore, and the app talks to your provider directly.
 
@@ -94,7 +94,7 @@ The project is at version 0.8, so expect some rough edges. Bug reports are welco
 | `write_file` | Write or append text | Ask |
 | `send_files` | Show phone files and images in the chat | Auto |
 | `set_reminder`, `list_reminders`, `cancel_reminder` | Reminders that notify you and open the chat | Auto |
-| `set_alarm`, `set_timer` | Alarm or timer in the system clock app, needs MD3 Agent on screen | Auto |
+| `set_alarm`, `set_timer` | Alarm or timer in the system clock app, needs Fugu on screen | Auto |
 | `list_chats`, `read_chat`, `search_messages` | Look through your other chats | Auto |
 | `export_chat` | Save a chat as a Markdown file | Ask |
 
@@ -108,7 +108,7 @@ Tools that come from MCP servers always start as Ask.
 
 **Device access (optional)**
 - Shell modes: sandbox (default, no root), Termux, Shizuku or root.
-- Phone control through an accessibility service. It reads the screen as numbered elements and refuses to act on MD3 Agent's own screen.
+- Phone control through an accessibility service. It reads the screen as numbered elements and refuses to act on Fugu's own screen.
 - File scope: the app folder (default), phone storage with All files access, or root.
 - Python 3.13 through Chaquopy, bundled, standard library only.
 
@@ -119,7 +119,7 @@ Tools that come from MCP servers always start as Ask.
 
 **Voice and assistant**
 - Dictation sends your recording to a transcription endpoint of your choice (OpenAI format, Gemini or ElevenLabs). Replies can be read aloud with the system voice or a provider voice.
-- Set MD3 Agent as the default digital assistant to open a chat sheet over any app. It can read the text of the app underneath through `read_screen`.
+- Set Fugu as the default digital assistant to open a chat sheet over any app. It can read the text of the app underneath through `read_screen`.
 
 **Files, look and feel**
 - A Files tab with recent media, your uploads, and the files the agent creates or sends.
@@ -129,7 +129,7 @@ Tools that come from MCP servers always start as Ask.
 
 ## Install
 
-1. Download `md3-agent-<version>.apk` from the [latest release](https://github.com/huecoder/MD3-Agent/releases/latest). It needs Android 10 or newer on a 64-bit ARM phone (arm64-v8a).
+1. Download `fugu-<version>.apk` from the [latest release](https://github.com/iAmF1sh/Fugu/releases/latest). It needs Android 10 or newer on a 64-bit ARM phone (arm64-v8a).
 2. Open the file and allow installs from that app when Android asks.
 3. In Settings, open Models and add a provider: choose the API format, paste the base URL (it is prefilled for OpenAI, Anthropic and Gemini) and your key. Then pick a model with the button at the top of a new chat.
 
@@ -137,17 +137,17 @@ If Play Protect stops the install, see [Troubleshooting](#troubleshooting).
 
 The app never updates itself. **Check for updates** in About looks at GitHub Releases only when you tap it, and hands you the download link.
 
-To check that an APK is genuine, run `apksigner verify --print-certs md3-agent-<version>.apk` and compare the SHA-256 digest of the signer certificate with this one:
+To check that an APK is genuine, run `apksigner verify --print-certs fugu-<version>.apk` and compare the SHA-256 digest of the signer certificate with this one:
 
 ```
-a269959f24a0b8816fbcf313dff1641a0b16a505b2acb8e8701f92a688e411e5
+04e18cf783cc9ea2c6d25b26404a3df1a911e40eb0e8cc27afeda3609da3c4da
 ```
 
 ## Troubleshooting
 
 **Play Protect says "App blocked to protect your device"**
 
-Play Protect blocks apps that you download with a browser, a messenger or a file manager when they declare an accessibility service, SMS access or a notification listener, because those permissions are often abused for fraud. The dialog says the app "can request access to sensitive data". MD3 Agent declares an accessibility service for its phone control tools, so it matches the rule.
+Play Protect blocks apps that you download with a browser, a messenger or a file manager when they declare an accessibility service, SMS access or a notification listener, because those permissions are often abused for fraud. The dialog says the app "can request access to sensitive data". Fugu declares an accessibility service for its phone control tools, so it matches the rule.
 
 The service is optional and does nothing until you switch it on in Android's accessibility settings. The block is a blanket rule for those permissions, not a finding about this app. The code is all here, and you can compare the release with the fingerprint above.
 
@@ -155,7 +155,7 @@ To install it anyway, turn off Play Protect's app scanning: open Google Play, ta
 
 **The accessibility switch is greyed out**
 
-Android restricts accessibility for apps that were installed from outside a store. Open App info for MD3 Agent, tap the three dots in the corner, choose **Allow restricted settings**, then switch the service on in Android's accessibility settings.
+Android restricts accessibility for apps that were installed from outside a store. Open App info for Fugu, tap the three dots in the corner, choose **Allow restricted settings**, then switch the service on in Android's accessibility settings.
 
 ## Privacy
 
@@ -167,8 +167,8 @@ Android restricts accessibility for apps that were installed from outside a stor
 ## Build
 
 ```bash
-git clone https://github.com/huecoder/MD3-Agent.git
-cd MD3-Agent
+git clone https://github.com/iAmF1sh/Fugu.git
+cd Fugu
 ./gradlew assembleDebug
 ./gradlew testDebugUnitTest
 ```

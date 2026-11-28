@@ -5,7 +5,7 @@ import threading
 import time
 import unittest
 
-sys.path.insert(0, os.environ["MD3_RUNNER_DIR"])
+sys.path.insert(0, os.environ["FUGU_RUNNER_DIR"])
 
 import md3_runner
 
