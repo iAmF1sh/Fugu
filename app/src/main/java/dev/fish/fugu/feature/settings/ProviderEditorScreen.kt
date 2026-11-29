@@ -60,8 +60,12 @@ fun ProviderEditorScreen(providerId: String?, onDone: () -> Unit) {
                         onBaseUrl = { value -> viewModel.edit { it.copy(baseUrl = value) } },
                         baseUrlError = current.baseUrlError,
                         defaultBaseUrl = current.format.defaultBaseUrl,
-                        apiKey = current.apiKey,
-                        onApiKey = { value -> viewModel.edit { it.copy(apiKey = value) } },
+                        keys = current.keys,
+                        onPrimaryKey = { value -> viewModel.edit { it.withPrimaryKey(value) } },
+                        onExtraKey = { key, value -> viewModel.edit { it.replaceKey(key.id, value) } },
+                        onRemoveKey = { key -> viewModel.edit { it.removeKey(key.id) } },
+                        onAddKey = viewModel::addKey,
+                        canAddKey = current.canAddKey,
                         shape = shape,
                     )
                 }

@@ -18,7 +18,7 @@ internal object LegacySpeechMigration {
             id = source.id,
             name = source.name,
             baseUrl = source.baseUrl,
-            apiKey = source.apiKey,
+            apiKey = source.keyPool.firstOrNull()?.value.orEmpty(),
             extraHeaders = source.extraHeaders,
             transcriptionModel = legacy.model,
         )

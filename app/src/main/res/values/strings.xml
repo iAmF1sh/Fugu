@@ -143,6 +143,9 @@
     <string name="provider_format_hint">OpenAI also covers compatible servers like OpenRouter, Ollama and LM Studio</string>
     <string name="voice_provider_format_hint">Anthropic has no voice API, so only OpenAI, Gemini and ElevenLabs are here</string>
     <string name="provider_api_key">API key</string>
+    <string name="provider_api_key_extra">Spare key</string>
+    <string name="provider_api_key_add">Add a spare key: when one runs dry, the reply goes to the next</string>
+    <string name="provider_api_key_remove">Remove key</string>
     <string name="provider_voices_fetch_failed">Couldn\'t load the voice list</string>
     <string name="provider_section_headers">Extra headers</string>
     <string name="provider_secret_hide">Hide</string>

@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import dev.fish.fugu.R
 import dev.fish.fugu.data.settings.ApiFormat
 import dev.fish.fugu.data.settings.HeaderEntry
+import dev.fish.fugu.data.settings.ProviderKey
 import dev.fish.fugu.data.settings.ProviderProfile
 import dev.fish.fugu.data.settings.SettingsRepository
 import dev.fish.fugu.data.models.ModelCatalog
@@ -19,7 +20,7 @@ data class ProviderForm(
     val isNew: Boolean,
     val name: String = "",
     val baseUrl: String = "",
-    val apiKey: String = "",
+    val keys: List<ProviderKey> = emptyList(),
     val headers: List<HeaderEntry> = emptyList(),
     val format: ApiFormat = ApiFormat.OPENAI,
 ) {
@@ -31,14 +32,55 @@ data class ProviderForm(
     val canSave: Boolean
         get() = name.isNotBlank() && baseUrl.isNotBlank() && baseUrlError == null
 
-    fun toProfile() = ProviderProfile(
-        id = id,
-        name = name.trim(),
-        baseUrl = baseUrl.trim(),
-        apiKey = apiKey.trim(),
-        extraHeaders = headers.filter { it.name.isNotBlank() },
-        format = format,
-    )
+    /** The first key has its own field, so [keys] always holds at least one element. */
+    val primaryKey: String
+        get() = keys.firstOrNull()?.value.orEmpty()
+
+    val extraKeys: List<ProviderKey>
+        get() = keys.drop(1)
+
+    val canAddKey: Boolean
+        get() = primaryKey.isNotBlank() && keys.size < ProviderProfile.MAX_KEYS
+
+    fun withPrimaryKey(value: String) = copy(keys = keys.mapIndexed { index, key -> if (index == 0) key.copy(value = value) else key })
+
+    fun addKey(keyId: String) = copy(keys = (keys + ProviderKey(keyId, "")).take(ProviderProfile.MAX_KEYS))
+
+    fun replaceKey(keyId: String, value: String) = copy(keys = keys.map { if (it.id == keyId) it.copy(value = value) else it })
+
+    /** The first field is the provider's main key, so removing it is not allowed. */
+    fun removeKey(keyId: String) = if (keyId == keys.firstOrNull()?.id) this else copy(keys = keys.filterNot { it.id == keyId })
+
+    fun toProfile(): ProviderProfile {
+        val pool = keys.map { it.copy(value = it.value.trim()) }.filter { it.value.isNotEmpty() }.take(ProviderProfile.MAX_KEYS)
+        return ProviderProfile(
+            id = id,
+            name = name.trim(),
+            baseUrl = baseUrl.trim(),
+            apiKey = pool.firstOrNull()?.value.orEmpty(),
+            extraHeaders = headers.filter { it.name.isNotBlank() },
+            format = format,
+            keys = pool,
+        )
+    }
+
+    companion object {
+        /** Turns a stored profile into a form that always has a field for the first key. */
+        fun of(profile: ProviderProfile?, blankId: String, newKeyId: () -> String): ProviderForm {
+            if (profile == null) {
+                return ProviderForm(id = blankId, isNew = true, keys = listOf(ProviderKey(newKeyId(), "")))
+            }
+            return ProviderForm(
+                id = profile.id,
+                isNew = false,
+                name = profile.name,
+                baseUrl = profile.baseUrl,
+                keys = profile.keyPool.ifEmpty { listOf(ProviderKey(newKeyId(), "")) },
+                headers = profile.extraHeaders,
+                format = profile.format,
+            )
+        }
+    }
 }
 
 class ProviderEditorViewModel(
@@ -54,24 +96,13 @@ class ProviderEditorViewModel(
 
     init {
         viewModelScope.launch {
-            val existing = settings.current().provider(providerId)
-            draft.load(if (existing == null) {
-                ProviderForm(id = settings.newProviderId(), isNew = true)
-            } else {
-                ProviderForm(
-                    id = existing.id,
-                    isNew = false,
-                    name = existing.name,
-                    baseUrl = existing.baseUrl,
-                    apiKey = existing.apiKey,
-                    headers = existing.extraHeaders,
-                    format = existing.format,
-                )
-            })
+            draft.load(ProviderForm.of(settings.current().provider(providerId), settings.newProviderId(), settings::newProviderId))
         }
     }
 
     fun edit(transform: (ProviderForm) -> ProviderForm) = draft.edit(transform)
+
+    fun addKey() = draft.edit { it.addKey(settings.newProviderId()) }
 
     fun save(onSaved: () -> Unit) {
         val current = draft.current?.takeIf { it.canSave } ?: return

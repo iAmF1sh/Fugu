@@ -11,7 +11,24 @@ data class ProviderProfile(
     val apiKey: String = "",
     val extraHeaders: List<HeaderEntry> = emptyList(),
     val format: ApiFormat = ApiFormat.OPENAI,
-)
+    val keys: List<ProviderKey> = emptyList(),
+) {
+    /**
+     * Keys in the order they should be tried. [apiKey] is the single key of older versions: it is
+     * folded in here, so a profile stored before the pool existed keeps working untouched.
+     */
+    val keyPool: List<ProviderKey>
+        get() = keys.ifEmpty { apiKey.trim().takeIf { it.isNotEmpty() }?.let { listOf(ProviderKey(legacyKeyId(id), it)) }.orEmpty() }
+
+    companion object {
+        const val MAX_KEYS = 20
+
+        fun legacyKeyId(providerId: String) = "$providerId:legacy"
+    }
+}
+
+@Serializable
+data class ProviderKey(val id: String, val value: String)
 
 @Serializable
 data class HeaderEntry(val name: String, val value: String)

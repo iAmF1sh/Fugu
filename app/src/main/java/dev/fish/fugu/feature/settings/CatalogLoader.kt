@@ -45,5 +45,5 @@ class CatalogLoader<T>(
     }
 
     private fun fingerprint(provider: ProviderProfile) =
-        listOf(provider.format, provider.baseUrl.trim(), provider.apiKey.trim(), provider.extraHeaders).joinToString("|")
+        listOf(provider.format, provider.baseUrl.trim(), provider.keyPool.joinToString(",") { it.value.trim() }, provider.extraHeaders).joinToString("|")
 }

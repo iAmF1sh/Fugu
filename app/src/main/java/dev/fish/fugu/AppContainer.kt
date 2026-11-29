@@ -38,6 +38,7 @@ import dev.fish.fugu.data.settings.ShellMode
 import dev.fish.fugu.data.settings.SecretCipher
 import dev.fish.fugu.data.settings.SettingsRepository
 import dev.fish.fugu.llm.ChatCompletionClient
+import dev.fish.fugu.llm.KeyPool
 import dev.fish.fugu.llm.ToolCall
 import dev.fish.fugu.mcp.McpToolbox
 import dev.fish.fugu.mcp.auth.McpOAuth
@@ -133,7 +134,8 @@ class AppContainer(context: Context) {
     val health = DeviceHealth(appContext, networkWatch, { visibility.isVisible.value }, { BackgroundWorkService.running })
     val keepAlive = WorkKeepAlive(appContext, networkWatch, health)
 
-    val completions = ChatCompletionClient(httpClients, health.streamDiagnostics())
+    val keyPool = KeyPool()
+    val completions = ChatCompletionClient(httpClients, health.streamDiagnostics(), keyPool)
     val modelCatalogClient = ModelCatalogClient(httpClients)
     val voiceList = VoiceListClient(httpClients)
     val modelCatalog = ModelCatalog(modelCatalogClient, File(appContext.filesDir, MODEL_CATALOG_DIR))

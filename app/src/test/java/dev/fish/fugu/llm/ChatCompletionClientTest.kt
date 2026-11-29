@@ -2,6 +2,7 @@ package dev.fish.fugu.llm
 
 import dev.fish.fugu.data.settings.HeaderEntry
 import dev.fish.fugu.data.settings.NetworkSettings
+import dev.fish.fugu.data.settings.ProviderKey
 import dev.fish.fugu.data.settings.ProviderProfile
 import dev.fish.fugu.net.HttpClientProvider
 import kotlinx.coroutines.Dispatchers
@@ -49,6 +50,13 @@ class ChatCompletionClientTest {
         baseUrl = baseUrl,
         apiKey = "sk-test",
         extraHeaders = listOf(HeaderEntry("X-Org", "org-1")),
+    )
+
+    private fun pooledProvider(vararg keys: Pair<String, String>, baseUrl: String = server.url("/v1").toString()) = ProviderProfile(
+        id = "p",
+        name = "Test",
+        baseUrl = baseUrl,
+        keys = keys.map { (id, value) -> ProviderKey(id, value) },
     )
 
     private fun sse(vararg events: String) = MockResponse.Builder()
@@ -224,6 +232,98 @@ class ChatCompletionClientTest {
         collecting.cancelAndJoin()
 
         withTimeout(ABORT_TIMEOUT_MS) { while (dispatcher.runningCallsCount() > 0) delay(POLL_MS) }
+    }
+
+    @Test
+    fun `a rejected key is replaced by the next one in the pool`() = runTest {
+        server.enqueue(MockResponse.Builder().code(401).body("""{"error":{"message":"bad key"}}""").build())
+        server.enqueue(sse("""{"choices":[{"delta":{"content":"ok"},"finish_reason":"stop"}]}""", "[DONE]"))
+
+        val events = client.stream(pooledProvider("k1" to "sk-first", "k2" to "sk-second"), "m", turns).toList()
+
+        assertEquals(listOf(CompletionEvent.ContentDelta("ok"), CompletionEvent.Finished("stop")), events)
+        assertEquals("Bearer sk-first", server.takeRequest().headers["Authorization"])
+        assertEquals("Bearer sk-second", server.takeRequest().headers["Authorization"])
+    }
+
+    @Test
+    fun `a key that worked last is tried first on the next reply`() = runTest {
+        server.enqueue(MockResponse.Builder().code(401).build())
+        server.enqueue(sse("[DONE]"))
+        val provider = pooledProvider("k1" to "sk-first", "k2" to "sk-second")
+        client.stream(provider, "m", turns).toList()
+        server.takeRequest()
+        server.takeRequest()
+
+        server.enqueue(sse("[DONE]"))
+        client.stream(provider, "m", turns).toList()
+
+        assertEquals("Bearer sk-second", server.takeRequest().headers["Authorization"])
+    }
+
+    @Test
+    fun `an exhausted key is skipped for its retry-after window`() = runTest {
+        server.enqueue(
+            MockResponse.Builder()
+                .code(429)
+                .addHeader("Retry-After", "30")
+                .body("""{"error":{"message":"rate limit reached"}}""")
+                .build(),
+        )
+        server.enqueue(sse("[DONE]"))
+        val provider = pooledProvider("k1" to "sk-first", "k2" to "sk-second")
+
+        client.stream(provider, "m", turns).toList()
+        assertEquals(2, server.requestCount)
+        assertEquals("Bearer sk-first", server.takeRequest().headers["Authorization"])
+        assertEquals("Bearer sk-second", server.takeRequest().headers["Authorization"])
+
+        server.enqueue(sse("[DONE]"))
+        client.stream(provider, "m", turns).toList()
+
+        assertEquals(3, server.requestCount)
+        assertEquals("Bearer sk-second", server.takeRequest().headers["Authorization"])
+    }
+
+    @Test
+    fun `a server error does not condemn the key and is left to the reply retry`() = runTest {
+        server.enqueue(MockResponse.Builder().code(503).body("""{"error":{"message":"overloaded"}}""").build())
+
+        try {
+            client.stream(pooledProvider("k1" to "sk-first", "k2" to "sk-second"), "m", turns).toList()
+            fail("expected ProviderException.Http")
+        } catch (e: ProviderException.Http) {
+            assertEquals(503, e.code)
+        }
+        assertEquals(1, server.requestCount)
+    }
+
+    @Test
+    fun `a key is never swapped once the stream has started`() = runTest {
+        server.enqueue(sse("""{"error":{"message":"overloaded"}}"""))
+
+        try {
+            client.stream(pooledProvider("k1" to "sk-first", "k2" to "sk-second"), "m", turns).toList()
+            fail("expected ProviderException.Http")
+        } catch (e: ProviderException.Http) {
+            assertTrue(e.message!!.contains("overloaded"))
+        }
+        assertEquals(1, server.requestCount)
+    }
+
+    @Test
+    fun `when every key is rejected the last failure is reported`() = runTest {
+        server.enqueue(MockResponse.Builder().code(401).body("""{"error":{"message":"bad first"}}""").build())
+        server.enqueue(MockResponse.Builder().code(401).body("""{"error":{"message":"bad second"}}""").build())
+
+        try {
+            client.stream(pooledProvider("k1" to "sk-first", "k2" to "sk-second"), "m", turns).toList()
+            fail("expected ProviderException.Http")
+        } catch (e: ProviderException.Http) {
+            assertEquals(401, e.code)
+            assertTrue(e.message!!.contains("bad second"))
+        }
+        assertEquals(2, server.requestCount)
     }
 
     private companion object {

@@ -21,6 +21,7 @@ import com.composables.icons.materialsymbols.rounded.Mic
 import com.composables.icons.materialsymbols.rounded.Record_voice_over
 import dev.fish.fugu.R
 import dev.fish.fugu.data.settings.ApiFormat
+import dev.fish.fugu.data.settings.ProviderKey
 import dev.fish.fugu.ui.components.SaveAction
 import dev.fish.fugu.ui.components.SectionHeader
 import dev.fish.fugu.ui.components.SettingsScaffold
@@ -76,8 +77,12 @@ fun VoiceProviderEditorScreen(providerId: String?, onDone: () -> Unit) {
                         onBaseUrl = { value -> viewModel.edit { it.copy(baseUrl = value) } },
                         baseUrlError = current.baseUrlError,
                         defaultBaseUrl = current.format.defaultBaseUrl,
-                        apiKey = current.apiKey,
-                        onApiKey = { value -> viewModel.edit { it.copy(apiKey = value) } },
+                        keys = listOf(ProviderKey(VOICE_KEY_ID, current.apiKey)),
+                        onPrimaryKey = { value -> viewModel.edit { it.copy(apiKey = value) } },
+                        onExtraKey = { _, _ -> },
+                        onRemoveKey = {},
+                        onAddKey = null,
+                        canAddKey = false,
                         shape = shape,
                     )
                 }
@@ -135,3 +140,6 @@ fun VoiceProviderEditorScreen(providerId: String?, onDone: () -> Unit) {
 }
 
 internal val EDITOR_GROUP_GAP = 16.dp
+
+/** Voice providers keep a single key, so the shared card still needs an id for the one field. */
+private const val VOICE_KEY_ID = "voice"

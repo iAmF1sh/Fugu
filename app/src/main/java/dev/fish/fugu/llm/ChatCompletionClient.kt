@@ -1,5 +1,7 @@
 package dev.fish.fugu.llm
 
+import android.util.Log
+import dev.fish.fugu.data.settings.ProviderKey
 import dev.fish.fugu.data.settings.ProviderProfile
 import dev.fish.fugu.llm.wire.ChatRequest
 import dev.fish.fugu.llm.wire.ChatStream
@@ -21,10 +23,13 @@ import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonObject
 import okhttp3.Response
 import java.io.IOException
+import java.time.ZonedDateTime
+import java.time.format.DateTimeFormatter
 
 class ChatCompletionClient(
     private val httpClients: HttpClientProvider,
     private val diagnostics: StreamDiagnostics = NoStreamDiagnostics,
+    private val keyPool: KeyPool = KeyPool(),
 ) {
     fun stream(
         provider: ProviderProfile,
@@ -34,24 +39,44 @@ class ChatCompletionClient(
         options: CompletionOptions = CompletionOptions(),
     ): Flow<CompletionEvent> = flow {
         val wire = ChatWire.of(provider.format)
-        val request = wire.request(ProviderEndpoint(provider), ChatRequest(model, turns, tools, options))
-        val call = httpClients.current().newCall(request)
-        val trace = StreamTrace()
-        try {
-            call.executeCancellable { response ->
-                if (!response.isSuccessful) throw httpError(response)
-                trace.onResponse()
-                emitServerSentEvents(response, wire.newStream(), trace)
+        val chat = ChatRequest(model, turns, tools, options)
+        val keys = provider.keyPool.ifEmpty { listOf(ProviderKey(NO_KEY_ID, "")) }
+        val order = keyPool.rank(provider.id, keys)
+        for ((index, key) in order.withIndex()) {
+            var accepted = false
+            val call = httpClients.current().newCall(wire.request(ProviderEndpoint(provider, key.value), chat))
+            val trace = StreamTrace()
+            try {
+                call.executeCancellable { response ->
+                    if (!response.isSuccessful) throw httpError(response)
+                    trace.onResponse()
+                    emitServerSentEvents(response, wire.newStream(), trace) { accepted = true }
+                }
+                keyPool.noteSuccess(provider.id, key)
+                return@flow
+            } catch (e: IOException) {
+                if (call.isCanceled()) throw CancellationException("Stream cancelled", e)
+                val failure = trace.failure(e)
+                diagnostics.failed(failure)
+                throw ProviderException.Network(e, failure.kind)
+            } catch (e: ProviderException.Http) {
+                // Only a rejection before the first event can be blamed on the key: past that point
+                // the reply is already on screen, and another account would start it over.
+                val verdict = keyPool.record(provider.id, key, e)
+                val rotate = !accepted && index < order.lastIndex && verdict == KeyPool.Verdict.ROTATE
+                if (!rotate) throw e
+                Log.i(STREAM_LOG_TAG, "key ${index + 1} of ${order.size} rejected with HTTP ${e.code}, trying the next one")
             }
-        } catch (e: IOException) {
-            if (call.isCanceled()) throw CancellationException("Stream cancelled", e)
-            val failure = trace.failure(e)
-            diagnostics.failed(failure)
-            throw ProviderException.Network(e, failure.kind)
         }
+        throw ProviderException.InvalidConfiguration("This provider has no API key to try")
     }.flowOn(Dispatchers.IO)
 
-    private suspend fun FlowCollector<CompletionEvent>.emitServerSentEvents(response: Response, stream: ChatStream, trace: StreamTrace) {
+    private suspend fun FlowCollector<CompletionEvent>.emitServerSentEvents(
+        response: Response,
+        stream: ChatStream,
+        trace: StreamTrace,
+        onAccepted: () -> Unit,
+    ) {
         val source = response.body.source()
         var finished = false
         var usageSeen = false
@@ -66,7 +91,9 @@ class ChatCompletionClient(
             val data = line.removePrefix(SSE_DATA_PREFIX).trim()
             if (data == SSE_DONE) break
             if (data.isEmpty()) continue
-            for (event in stream.events(parseChunk(data))) {
+            val events = stream.events(parseChunk(data))
+            if (events.isNotEmpty()) onAccepted()
+            for (event in events) {
                 emit(event)
                 if (event is CompletionEvent.Finished) finished = true
                 if (event is CompletionEvent.Usage) usageSeen = true
@@ -89,7 +116,17 @@ class ChatCompletionClient(
 
     private fun httpError(response: Response): ProviderException.Http {
         val body = response.body.string()
-        return ProviderException.Http(response.code, "HTTP ${response.code}: ${errorMessageOf(body)}")
+        val retryAfter = response.header(RETRY_AFTER_HEADER)?.let(::parseRetryAfter)
+        return ProviderException.Http(response.code, "HTTP ${response.code}: ${errorMessageOf(body)}", retryAfter)
+    }
+
+    /** Parses both forms of `Retry-After`: a number of seconds, or an HTTP date. */
+    private fun parseRetryAfter(raw: String): Long? {
+        val text = raw.trim()
+        val seconds = text.toDoubleOrNull()
+        if (seconds != null) return (seconds * 1_000).toLong().coerceAtLeast(0)
+        val moment = runCatching { ZonedDateTime.parse(text, DateTimeFormatter.RFC_1123_DATE_TIME) }.getOrNull() ?: return null
+        return (moment.toInstant().toEpochMilli() - System.currentTimeMillis()).coerceAtLeast(0)
     }
 
     private fun errorMessageOf(body: String): String {
@@ -106,6 +143,10 @@ class ChatCompletionClient(
     private companion object {
         const val SSE_DATA_PREFIX = "data:"
         const val SSE_DONE = "[DONE]"
+        const val RETRY_AFTER_HEADER = "Retry-After"
+
+        /** A profile without any key still sends one request, as it did before the pool existed. */
+        const val NO_KEY_ID = "none"
         const val ERROR_PREVIEW_CHARS = 300
     }
 }

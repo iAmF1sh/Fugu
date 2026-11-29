@@ -55,7 +55,7 @@ data class VoiceProviderForm(
     fun copyEndpoint(source: ProviderProfile) = (if (source.format.hasVoice) withFormat(source.format) else this).copy(
         name = name.ifBlank { source.name },
         baseUrl = source.baseUrl,
-        apiKey = source.apiKey,
+        apiKey = source.keyPool.firstOrNull()?.value.orEmpty(),
         headers = source.extraHeaders,
     )
 

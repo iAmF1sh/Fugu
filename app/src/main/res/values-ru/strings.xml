@@ -130,6 +130,9 @@
     <string name="provider_delete">Удалить</string>
     <string name="provider_name">Название</string>
     <string name="provider_api_key">API-ключ</string>
+    <string name="provider_api_key_extra">Запасной ключ</string>
+    <string name="provider_api_key_add">Добавить запасной ключ: если один иссякнет, ответ уйдёт на следующий</string>
+    <string name="provider_api_key_remove">Убрать ключ</string>
     <string name="provider_voices_fetch_failed">Не удалось получить список голосов</string>
     <string name="provider_section_headers">Дополнительные заголовки</string>
     <string name="provider_secret_hide">Скрыть</string>
