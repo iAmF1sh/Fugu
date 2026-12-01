@@ -118,7 +118,7 @@ private fun AppIdentity(onSecret: () -> Unit, modifier: Modifier = Modifier) {
                 .clip(RoundedCornerShape(LOGO_CORNER_PERCENT))
                 .background(colorResource(R.color.ic_launcher_background)),
         ) {
-            Image(painterResource(R.drawable.ic_launcher_foreground), contentDescription = null, modifier = Modifier.requiredSize(LOGO_SIZE * ADAPTIVE_BLEED))
+            Image(painterResource(R.mipmap.ic_launcher_foreground), contentDescription = null, modifier = Modifier.requiredSize(LOGO_SIZE * ADAPTIVE_BLEED))
         }
         Text(stringResource(R.string.app_name), style = MaterialTheme.typography.headlineMediumEmphasized)
         Text(
