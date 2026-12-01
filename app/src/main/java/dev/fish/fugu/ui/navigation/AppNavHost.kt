@@ -47,6 +47,7 @@ import dev.fish.fugu.feature.settings.NetworkSettingsScreen
 import dev.fish.fugu.feature.settings.NotificationSettingsScreen
 import dev.fish.fugu.feature.settings.ProviderEditorScreen
 import dev.fish.fugu.feature.settings.SettingsDestinations
+import dev.fish.fugu.feature.settings.SkillsScreen
 import dev.fish.fugu.feature.settings.ToolSettingsScreen
 import dev.fish.fugu.feature.settings.McpServerEditorScreen
 import dev.fish.fugu.feature.settings.McpServersScreen
@@ -131,6 +132,7 @@ private fun AppNavGraph(start: Any, chatToOpen: String?, onChatOpened: () -> Uni
                     assistantInvoke = { navController.navigate(AssistantInvokeRoute) },
                     phoneUse = { navController.navigate(PhoneUseRoute) },
                     mcp = { navController.navigate(McpServersRoute) },
+                    skills = { navController.navigate(SkillsRoute) },
                     mode = { navController.navigate(ModeRoute) },
                     editAgent = { navController.navigate(AgentEditorRoute(it)) },
                 ),
@@ -193,6 +195,7 @@ private fun AppNavGraph(start: Any, chatToOpen: String?, onChatOpened: () -> Uni
         screen<MemorySettingsRoute>(backMotion) { MemorySettingsScreen(onBack = navController::popBackStack) }
         screen<NetworkSettingsRoute>(backMotion) { NetworkSettingsScreen(onBack = navController::popBackStack) }
         screen<ToolSettingsRoute>(backMotion) { ToolSettingsScreen(onBack = navController::popBackStack) }
+        screen<SkillsRoute>(backMotion) { SkillsScreen(onBack = navController::popBackStack) }
         screen<RemindersRoute>(backMotion) { RemindersScreen(onBack = navController::popBackStack) }
         screen<DeviceAccessRoute>(backMotion) { DeviceAccessScreen(onBack = navController::popBackStack) }
         screen<NotificationSettingsRoute>(backMotion) { NotificationSettingsScreen(onBack = navController::popBackStack) }

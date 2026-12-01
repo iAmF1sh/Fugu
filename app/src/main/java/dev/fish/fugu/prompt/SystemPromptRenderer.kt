@@ -2,6 +2,7 @@ package dev.fish.fugu.prompt
 
 import dev.fish.fugu.data.db.MemoryEntity
 import dev.fish.fugu.data.settings.AgentProfile
+import dev.fish.fugu.skills.Skill
 import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
@@ -12,7 +13,12 @@ class SystemPromptRenderer(
     private val now: () -> ZonedDateTime = ZonedDateTime::now,
     private val locale: () -> Locale = Locale::getDefault,
 ) {
-    fun render(agent: AgentProfile, accessNotes: List<String> = emptyList(), instantMemories: List<MemoryEntity> = emptyList()): String {
+    fun render(
+        agent: AgentProfile,
+        accessNotes: List<String> = emptyList(),
+        instantMemories: List<MemoryEntity> = emptyList(),
+        skills: List<Skill> = emptyList(),
+    ): String {
         val values = variables(agent)
         val prompt = PLACEHOLDER.replace(agent.systemPromptTemplate) { match ->
             values[match.groupValues[1]]?.invoke() ?: match.value
@@ -23,6 +29,10 @@ class SystemPromptRenderer(
             if (instantMemories.isNotEmpty()) {
                 append("\n\n").append(MEMORY_HEADER)
                 instantMemories.forEach { append("\n- [").append(it.id).append("] ").append(it.title).append(": ").append(it.content) }
+            }
+            if (skills.isNotEmpty()) {
+                append("\n\n").append(SKILLS_HEADER)
+                skills.forEach { append("\n- ").append(it.name).append(": ").append(it.description.take(SKILL_SUMMARY_CHARS)) }
             }
             if (accessNotes.isNotEmpty()) {
                 append("\n\n").append(ACCESS_HEADER)
@@ -71,6 +81,8 @@ class SystemPromptRenderer(
                 "where [!tip]- starts collapsed and [!tip]+ starts open.",
         ).joinToString("\n")
         const val MEMORY_HEADER = "Instant memory, what you know about the user (ids in brackets):"
+        const val SKILLS_HEADER = "Skills you can load with the use_skill tool. When a request matches a description, call use_skill with the name first and follow the instructions it returns:"
+        const val SKILL_SUMMARY_CHARS = 300
         const val ACCESS_HEADER = "Device access available to you right now:"
         val PLACEHOLDER = Regex("""\{([a-z_]+)\}""")
         val TIME_FORMAT = DateTimeFormatter.ofPattern("HH:mm")

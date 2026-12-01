@@ -314,6 +314,7 @@ fun ChatScreen(chatId: String?, onBack: () -> Unit, onOpenChat: (String) -> Unit
                                     onPasteImages = viewModel::attach,
                                     dictation = dictation,
                                     focusRequester = composerFocus,
+                                    skills = rememberSlashSkills(),
                                     onLetterTyped = typingAttention::onLetter,
                                 )
                             }

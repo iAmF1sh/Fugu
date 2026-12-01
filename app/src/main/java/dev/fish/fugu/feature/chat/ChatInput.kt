@@ -48,6 +48,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -56,6 +57,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.focus.FocusRequester
@@ -63,10 +65,13 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Popup
+import androidx.compose.ui.window.PopupProperties
 import com.composables.icons.materialsymbols.MaterialSymbols
 import com.composables.icons.materialsymbols.rounded.Arrow_upward
 import com.composables.icons.materialsymbols.rounded.Attach_file
@@ -76,6 +81,7 @@ import com.composables.icons.materialsymbols.rounded.Mic
 import com.composables.icons.materialsymbols.roundedfilled.Stop
 import dev.fish.fugu.R
 import dev.fish.fugu.data.attachments.Attachment
+import dev.fish.fugu.skills.Skill
 import dev.fish.fugu.ui.haptics.clickHaptics
 import dev.fish.fugu.ui.haptics.rememberHaptics
 import dev.fish.fugu.voice.DictationState
@@ -84,6 +90,7 @@ private val InlineShape = RoundedCornerShape(percent = 50)
 private val StackedShape = RoundedCornerShape(28.dp)
 private const val MAX_VISIBLE_LINES = 8
 private const val SENT_FADE_MS = 160
+private val SUGGESTIONS_GAP = 8.dp
 
 @Composable
 fun ChatInput(
@@ -105,8 +112,10 @@ fun ChatInput(
     focusRequester: FocusRequester = remember { FocusRequester() },
     onLetterTyped: (Offset) -> Unit = {},
     steerable: Boolean = false,
+    skills: List<Skill> = emptyList(),
 ) {
     val haptics = rememberHaptics()
+    val slashMatches = SlashCommands.matches(text, skills)
     val dictationState = dictation?.state ?: DictationState.Idle
     val isDictating = dictationState != DictationState.Idle
     val steering = steerable && isStreaming && canSend && !isDictating
@@ -181,29 +190,43 @@ fun ChatInput(
         }
     }
 
-    Surface(
-        shape = if (stacked || attachments.isNotEmpty() || isImporting) StackedShape else InlineShape,
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        modifier = modifier.fillMaxWidth(),
-    ) {
-        Column(Modifier.padding(COMPOSER_INSET).animateContentSize()) {
-            if (attachments.isNotEmpty() || isImporting) {
-                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = 6.dp, top = 6.dp, end = 6.dp, bottom = 4.dp)) {
-                    AttachmentStrip(attachments, onRemove = onRemoveAttachment, modifier = Modifier.weight(1f, fill = false))
-                    if (isImporting) CircularProgressIndicator(Modifier.padding(start = 8.dp).size(20.dp), strokeWidth = 2.dp)
+    var composerWidth by remember { mutableIntStateOf(0) }
+    Box(modifier.fillMaxWidth().onSizeChanged { composerWidth = it.width }) {
+        Surface(
+            shape = if (stacked || attachments.isNotEmpty() || isImporting) StackedShape else InlineShape,
+            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Column(Modifier.padding(COMPOSER_INSET).animateContentSize()) {
+                if (attachments.isNotEmpty() || isImporting) {
+                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = 6.dp, top = 6.dp, end = 6.dp, bottom = 4.dp)) {
+                        AttachmentStrip(attachments, onRemove = onRemoveAttachment, modifier = Modifier.weight(1f, fill = false))
+                        if (isImporting) CircularProgressIndicator(Modifier.padding(start = 8.dp).size(20.dp), strokeWidth = 2.dp)
+                    }
                 }
-            }
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                if (!stacked) leadingButton()
-                field(Modifier.weight(1f).padding(start = if (stacked || leading == null) FIELD_SIDE_INSET else 0.dp, end = if (stacked) FIELD_SIDE_INSET else 4.dp))
-                if (!stacked) actionButton()
-            }
-            if (stacked) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    leadingButton()
-                    Spacer(Modifier.weight(1f))
-                    actionButton()
+                    if (!stacked) leadingButton()
+                    field(Modifier.weight(1f).padding(start = if (stacked || leading == null) FIELD_SIDE_INSET else 0.dp, end = if (stacked) FIELD_SIDE_INSET else 4.dp))
+                    if (!stacked) actionButton()
                 }
+                if (stacked) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        leadingButton()
+                        Spacer(Modifier.weight(1f))
+                        actionButton()
+                    }
+                }
+            }
+        }
+        if (slashMatches.isNotEmpty() && composerWidth > 0) {
+            val density = LocalDensity.current
+            val positioner = remember(density) { AboveAnchorPositioner(with(density) { SUGGESTIONS_GAP.roundToPx() }) }
+            Popup(popupPositionProvider = positioner, properties = PopupProperties(focusable = false)) {
+                SlashSuggestions(
+                    slashMatches,
+                    onPick = { onTextChange(SlashCommands.insertion(it)) },
+                    modifier = Modifier.width(with(density) { composerWidth.toDp() }),
+                )
             }
         }
     }

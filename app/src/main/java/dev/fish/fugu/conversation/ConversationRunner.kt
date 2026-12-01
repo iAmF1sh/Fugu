@@ -41,6 +41,9 @@ import dev.fish.fugu.prompt.SystemPromptRenderer
 import dev.fish.fugu.tools.ToolContext
 import dev.fish.fugu.tools.ToolOutcome
 import dev.fish.fugu.tools.ToolRegistry
+import dev.fish.fugu.tools.UseSkillTool
+import dev.fish.fugu.skills.Skill
+import dev.fish.fugu.skills.SkillStore
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
@@ -74,6 +77,7 @@ class ConversationRunner(
     private val catalog: ModelCatalog,
     private val generatedImages: GeneratedImages,
     private val memories: MemoryStore,
+    private val skills: SkillStore,
     private val scope: CoroutineScope,
     private val gate: ToolGate = ToolGate.Open,
     private val clock: () -> Long = System::currentTimeMillis,
@@ -109,8 +113,14 @@ class ConversationRunner(
     }
 
     suspend fun send(chatId: String, text: String, attached: List<Attachment>, screenNote: String? = null) {
-        chats.appendUserMessage(chatId, text.trim(), attached, systemPrompt.contextNote(screenNote))
+        chats.appendUserMessage(chatId, text.trim(), attached, systemPrompt.contextNote(withSkillNote(text, screenNote)))
         launchReply(chatId)
+    }
+
+    private suspend fun withSkillNote(text: String, screenNote: String?): String? {
+        val invoked = skills.invoked(text)?.takeIf { tools.permission(UseSkillTool.NAME, settings.current().tools) != ToolPermission.OFF }
+        val note = invoked?.let { "The user invoked the skill \"${it.name}\" with a slash command. Call use_skill with this name first and follow its instructions." }
+        return listOfNotNull(screenNote, note).joinToString("\n").ifEmpty { null }
     }
 
     suspend fun edit(chatId: String, messageId: String, text: String, added: List<Attachment>) {
@@ -273,8 +283,19 @@ class ConversationRunner(
         history.flatMap { Attachment.decode(it.attachmentsJson) }.forEach { attachment ->
             attachments.contentFor(attachment)?.let { contents[attachment.id] = it }
         }
-        return TurnAssembler.assemble(systemPrompt.render(agent, tools.promptNotes(toolSettings), if (gate.privateContextAllowed()) memories.instant() else emptyList()), history, contents, continuing)
+        return TurnAssembler.assemble(
+            systemPrompt.render(
+                agent,
+                tools.promptNotes(toolSettings),
+                if (gate.privateContextAllowed()) memories.instant() else emptyList(),
+                activeSkills(toolSettings),
+            ),
+            history, contents, continuing,
+        )
     }
+
+    private fun activeSkills(toolSettings: ToolSettings): List<Skill> =
+        if (tools.permission(UseSkillTool.NAME, toolSettings) == ToolPermission.OFF) emptyList() else skills.enabled()
 
     private suspend fun resolveModel(chatId: String, current: AppSettings): ResolvedModel? {
         val chat = chats.chat(chatId)
