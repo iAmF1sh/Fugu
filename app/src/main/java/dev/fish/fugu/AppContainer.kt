@@ -80,6 +80,10 @@ import dev.fish.fugu.tools.reminders.SetTimerTool
 import dev.fish.fugu.system.files.DeviceFiles
 import dev.fish.fugu.system.files.ShellRemoval
 import dev.fish.fugu.system.python.PythonRuntime
+import dev.fish.fugu.skills.SkillInstaller
+import dev.fish.fugu.skills.SkillSearchClient
+import dev.fish.fugu.skills.SkillStore
+import dev.fish.fugu.tools.UseSkillTool
 import dev.fish.fugu.tools.files.ListFilesTool
 import dev.fish.fugu.tools.files.ReadFileTool
 import dev.fish.fugu.tools.files.SendFilesTool
@@ -133,6 +137,10 @@ class AppContainer(context: Context) {
     private val networkWatch = NetworkWatch(appContext)
     val health = DeviceHealth(appContext, networkWatch, { visibility.isVisible.value }, { BackgroundWorkService.running })
     val keepAlive = WorkKeepAlive(appContext, networkWatch, health)
+
+    val skills = SkillStore(File(appContext.filesDir, SKILLS_DIR))
+    val skillInstaller = SkillInstaller(httpClients, skills)
+    val skillSearch = SkillSearchClient(httpClients)
 
     val keyPool = KeyPool()
     val completions = ChatCompletionClient(httpClients, health.streamDiagnostics(), keyPool)
@@ -188,6 +196,7 @@ class AppContainer(context: Context) {
             ShowChartTool(),
             ShowDiagramTool(),
             AskUserTool(prompts),
+            UseSkillTool(skills),
             MemorySaveTool(memories),
             MemoryUpdateTool(memories),
             MemoryDeleteTool(memories),
@@ -234,7 +243,7 @@ class AppContainer(context: Context) {
 
     val conversations = ConversationRunner(
         chats, settings, completions, systemPrompt, tools, attachments, approvals, prompts,
-        modelCatalog, GeneratedImages(attachments, httpClients), memories, applicationScope, deviceLock,
+        modelCatalog, GeneratedImages(attachments, httpClients), memories, skills, applicationScope, deviceLock,
     )
 
     init {
@@ -268,5 +277,6 @@ class AppContainer(context: Context) {
         const val FILE_STAGING_DIR = "file-staging"
         const val UPLOADS_DIR = "uploads"
         const val MODEL_CATALOG_DIR = "model-catalog"
+        const val SKILLS_DIR = "skills"
     }
 }

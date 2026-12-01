@@ -16,6 +16,7 @@ import com.composables.icons.materialsymbols.rounded.Folder_open
 import com.composables.icons.materialsymbols.rounded.Hub
 import com.composables.icons.materialsymbols.rounded.Perm_media
 import com.composables.icons.materialsymbols.rounded.Language
+import com.composables.icons.materialsymbols.rounded.Menu_book
 import com.composables.icons.materialsymbols.rounded.Partly_cloudy_day
 import com.composables.icons.materialsymbols.rounded.Quiz
 import com.composables.icons.materialsymbols.rounded.Screenshot_monitor
@@ -42,6 +43,7 @@ import dev.fish.fugu.tools.ShowChartTool
 import dev.fish.fugu.tools.ShowDiagramTool
 import dev.fish.fugu.tools.ShowUiTool
 import dev.fish.fugu.tools.Tool
+import dev.fish.fugu.tools.UseSkillTool
 import dev.fish.fugu.tools.chats.ExportChatTool
 import dev.fish.fugu.tools.chats.ListChatsTool
 import dev.fish.fugu.tools.chats.ReadChatTool
@@ -96,6 +98,7 @@ data class ToolInfo(val icon: ImageVector, val title: UiText, val summary: UiTex
 
 object ToolCatalog {
     private val known = mapOf(
+        UseSkillTool.NAME to known(ToolCategory.ASSISTANT, MaterialSymbols.Rounded.Menu_book, R.string.tools_use_skill_title, R.string.tools_use_skill_summary),
         AskUserTool.NAME to known(ToolCategory.ASSISTANT, MaterialSymbols.Rounded.Quiz, R.string.tools_ask_user_title, R.string.tools_ask_user_summary),
         MemorySaveTool.NAME to known(ToolCategory.MEMORY, MaterialSymbols.Rounded.Bookmark_add, R.string.tools_memory_save_title, R.string.tools_memory_save_summary),
         MemoryUpdateTool.NAME to known(ToolCategory.MEMORY, MaterialSymbols.Rounded.Edit_note, R.string.tools_memory_update_title, R.string.tools_memory_update_summary),

@@ -69,6 +69,7 @@ import dev.fish.fugu.feature.chat.lightbox.LightboxController
 import dev.fish.fugu.feature.chat.lightbox.LocalLightbox
 import dev.fish.fugu.feature.chat.appendDictated
 import dev.fish.fugu.feature.chat.rememberDictationControls
+import dev.fish.fugu.feature.chat.rememberSlashSkills
 import dev.fish.fugu.system.control.InstalledApps
 import dev.fish.fugu.ui.components.appViewModel
 import dev.fish.fugu.ui.text.UiText
@@ -246,6 +247,7 @@ fun AssistantOverlay(
                         onPasteImages = viewModel::attach,
                         dictation = dictation,
                         focusRequester = focusRequester,
+                        skills = rememberSlashSkills(),
                         modifier = composerModifier,
                     )
                 }
