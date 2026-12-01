@@ -229,6 +229,9 @@ abstract class MessageDao {
 
     @Query("UPDATE messages SET status = 'CANCELLED' WHERE status = 'STREAMING'")
     abstract suspend fun markInterruptedStreams()
+
+    @Query("UPDATE messages SET pinnedAt = :at WHERE id = :id")
+    abstract suspend fun setPinned(id: String, at: Long?)
 }
 
 @Dao

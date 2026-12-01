@@ -6,6 +6,7 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -13,17 +14,23 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import dev.fish.fugu.feature.models.ModelPickerSheet
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.ScaffoldDefaults
@@ -51,6 +58,7 @@ import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
@@ -58,6 +66,8 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.composables.icons.materialsymbols.MaterialSymbols
 import com.composables.icons.materialsymbols.rounded.Add
+import com.composables.icons.materialsymbols.rounded.Close
+import com.composables.icons.materialsymbols.rounded.Push_pin
 import dev.fish.fugu.App
 import dev.fish.fugu.R
 import dev.fish.fugu.assistant.AttachMenuLayer
@@ -243,6 +253,8 @@ fun ChatScreen(chatId: String?, onBack: () -> Unit, onOpenChat: (String) -> Unit
                                 onEdit = startEdit.takeUnless { state.isStreaming },
                                 onSelectVersion = selectVersion.takeUnless { state.isStreaming },
                                 onFork = { reply -> viewModel.fork(reply, forkTitle, onOpenChat) },
+                                pinnedIds = state.pinnedIds.toSet(),
+                                onTogglePin = viewModel::togglePin,
                             )
                         }
                         if (isEmpty || handoff.isActive) {
@@ -268,6 +280,14 @@ fun ChatScreen(chatId: String?, onBack: () -> Unit, onOpenChat: (String) -> Unit
                         } else {
                             Column(composerModifier) {
                                 if (editingId != null) EditBanner(onCancel = finishEdit)
+                                if (state.pinnedIds.isNotEmpty()) {
+                                    PinnedBar(
+                                        pinnedIds = state.pinnedIds,
+                                        textOf = { id -> state.messages.textOf(id) },
+                                        onJump = viewModel::jumpToPinned,
+                                        onUnpin = viewModel::togglePin,
+                                    )
+                                }
                                 ChatInput(
                                     text = input,
                                     onTextChange = updateInput,
@@ -340,6 +360,8 @@ fun MessageList(
     onEdit: ((ChatItem.User) -> Unit)? = null,
     onSelectVersion: ((String) -> Unit)? = null,
     onFork: ((ChatItem.Reply) -> Unit)? = null,
+    pinnedIds: Set<String> = emptySet(),
+    onTogglePin: ((String) -> Unit)? = null,
 ) {
     val handoffTargetId = if (avatarHandoff?.isActive == true) messages.firstOrNull { it is ChatItem.Reply }?.id else null
     val newestId = messages.lastOrNull()?.id
@@ -399,6 +421,8 @@ fun MessageList(
                     is ChatItem.User -> UserMessage(
                         item,
                         placed.sentEntrance(sendEntrance, item.id == newestUserId, item.id),
+                        pinned = item.id in pinnedIds,
+                        onTogglePin = onTogglePin?.let { toggle -> { toggle(item.id) } },
                         onEdit = onEdit,
                         onSelectVersion = onSelectVersion?.let { select ->
                             { target ->
@@ -420,6 +444,8 @@ fun MessageList(
                         modifier = placed,
                         avatarHandoff = avatarHandoff.takeIf { item.id == handoffTargetId },
                         onFork = onFork?.let { fork -> { fork(item) } },
+                        pinned = item.id in pinnedIds,
+                        onTogglePin = onTogglePin?.let { toggle -> { toggle(item.id) } },
                     )
                 }
             }
@@ -431,6 +457,60 @@ fun MessageList(
         )
     }
 }
+
+@Composable
+private fun PinnedBar(
+    pinnedIds: List<String>,
+    textOf: (String) -> String,
+    onJump: (String) -> Unit,
+    onUnpin: (String) -> Unit,
+) {
+    var index by rememberSaveable { mutableStateOf(0) }
+    LaunchedEffect(pinnedIds) {
+        if (index > pinnedIds.lastIndex) index = 0
+    }
+    val currentId = pinnedIds.getOrNull(index) ?: return
+    val color = MaterialTheme.colorScheme.onSurfaceVariant
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(MaterialTheme.shapes.large)
+            .clickable {
+                val next = (index + 1) % pinnedIds.size
+                index = next
+                onJump(pinnedIds[next])
+            }
+            .padding(start = 16.dp),
+    ) {
+        Icon(MaterialSymbols.Rounded.Push_pin, contentDescription = null, tint = color, modifier = Modifier.size(18.dp))
+        Column(Modifier.weight(1f).padding(start = 8.dp, top = 6.dp, bottom = 6.dp)) {
+            Text(
+                stringResource(R.string.pinned_bar, index + 1, pinnedIds.size),
+                style = MaterialTheme.typography.labelLarge,
+                color = color,
+            )
+            Text(
+                textOf(currentId).take(PINNED_PREVIEW_CHARS),
+                style = MaterialTheme.typography.bodySmall,
+                color = color,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        IconButton(onClick = { onUnpin(currentId) }, modifier = Modifier.size(40.dp)) {
+            Icon(MaterialSymbols.Rounded.Close, contentDescription = stringResource(R.string.unpin), tint = color, modifier = Modifier.size(20.dp))
+        }
+    }
+}
+
+private fun List<ChatItem>.textOf(messageId: String): String =
+    firstOrNull { it.id == messageId }?.let { item ->
+        when (item) {
+            is ChatItem.User -> item.content
+            is ChatItem.Reply -> item.end?.fullText ?: item.parts.filterIsInstance<ReplyPart.Text>().joinToString(" ") { it.content }
+        }
+    }.orEmpty().replace('\n', ' ').trim()
 
 @Composable
 fun EmptyConversation(
@@ -474,6 +554,7 @@ private fun DictationControls.listeningLevel(): Float? =
     (state as? DictationState.Recording)?.let { it.levels.lastOrNull() ?: 0f }
 
 private const val FOCUS_FLASH_MS = 1_600
+private const val PINNED_PREVIEW_CHARS = 40
 private val FOCUS_CORNER = 20.dp
 private val SCROLL_BUTTON_MARGIN = 12.dp
 private val COMPOSER_GAP = 8.dp

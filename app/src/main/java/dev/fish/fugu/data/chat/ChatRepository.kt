@@ -105,6 +105,9 @@ class ChatRepository(
         chatDao.setLeaf(chatId, MessageBranches.newestLeaf(messageDao.nodes(chatId), messageId))
     }
 
+    suspend fun setPinned(messageId: String, pinned: Boolean) =
+        messageDao.setPinned(messageId, if (pinned) clock() else null)
+
     suspend fun fork(chatId: String, replyId: String, title: String): ChatEntity? {
         val source = chatDao.get(chatId) ?: return null
         val kept = MessageBranches.upToReply(messageDao.path(chatId), replyId) ?: return null

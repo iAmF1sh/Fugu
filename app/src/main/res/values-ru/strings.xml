@@ -215,6 +215,9 @@
     <string name="chat_edit">Изменить</string>
     <string name="chat_editing">Редактирование сообщения</string>
     <string name="chat_edit_cancel">Отменить правку</string>
+    <string name="pin">Закрепить</string>
+    <string name="unpin">Открепить</string>
+    <string name="pinned_bar">Закреплено %1$d/%2$d</string>
     <string name="chat_version_previous">Предыдущая версия</string>
     <string name="chat_version_next">Следующая версия</string>
     <string name="chat_context_description">Контекст: %1$s из %2$s токенов</string>

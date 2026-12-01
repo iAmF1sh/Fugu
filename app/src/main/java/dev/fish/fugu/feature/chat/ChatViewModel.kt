@@ -66,6 +66,7 @@ data class ChatUiState(
     val modelFamily: ModelFamily? = null,
     val modelName: String? = null,
     val messages: List<ChatItem> = emptyList(),
+    val pinnedIds: List<String> = emptyList(),
     val showTokenUsage: Boolean = false,
     val showContext: Boolean = false,
     val attachMenu: AttachMenuStyle = AttachMenuStyle.COMPACT,
@@ -374,6 +375,7 @@ class ChatViewModel(
             modelId = chat?.modelId,
             look = chat?.let { ChatLook.of(it.iconKey, it.colorKey, it.shapeKey) } ?: ChatLook.Default,
             messages = items,
+            pinnedIds = branch.messages.filter { it.pinnedAt != null }.map { it.id },
             contextTokens = ContextMeter.usedBy(branch.messages),
             isStreaming = draft != null,
             focusItemId = focus?.let { ChatTimeline.itemFor(it, branch.messages, items) },
@@ -382,6 +384,14 @@ class ChatViewModel(
 
     fun focusShown() {
         pendingFocus.value = null
+    }
+
+    fun togglePin(messageId: String) = viewModelScope.launch {
+        chats.setPinned(messageId, messageId !in state.value.pinnedIds)
+    }
+
+    fun jumpToPinned(messageId: String) {
+        pendingFocus.value = messageId
     }
 
     override fun onCleared() {
