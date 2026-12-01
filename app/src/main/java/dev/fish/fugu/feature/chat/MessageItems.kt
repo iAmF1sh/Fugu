@@ -45,9 +45,11 @@ import com.composables.icons.materialsymbols.rounded.Call_split
 import com.composables.icons.materialsymbols.rounded.Content_copy
 import com.composables.icons.materialsymbols.rounded.Edit
 import com.composables.icons.materialsymbols.rounded.Error
+import com.composables.icons.materialsymbols.rounded.Push_pin
 import com.composables.icons.materialsymbols.rounded.Refresh
 import com.composables.icons.materialsymbols.rounded.Stop_circle
 import com.composables.icons.materialsymbols.rounded.Volume_up
+import com.composables.icons.materialsymbols.roundedfilled.Push_pin as Push_pinFilled
 import dev.fish.fugu.R
 import dev.fish.fugu.feature.chat.diagram.DiagramCard
 import dev.fish.fugu.data.settings.TypingStyle
@@ -73,6 +75,8 @@ private const val DISABLED_ACTION_ALPHA = 0.38f
 fun UserMessage(
     message: ChatItem.User,
     modifier: Modifier = Modifier,
+    pinned: Boolean = false,
+    onTogglePin: (() -> Unit)? = null,
     onEdit: ((ChatItem.User) -> Unit)? = null,
     onSelectVersion: ((String) -> Unit)? = null,
 ) {
@@ -112,6 +116,9 @@ fun UserMessage(
                             exit = shrinkHorizontally(LayoutMotion.settle()) + fadeOut(),
                         ) {
                             Row {
+                                onTogglePin?.let { toggle ->
+                                    ActionIcon(if (pinned) MaterialSymbols.RoundedFilled.Push_pinFilled else MaterialSymbols.Rounded.Push_pin, stringResource(if (pinned) R.string.unpin else R.string.pin), onClick = toggle)
+                                }
                                 ActionIcon(MaterialSymbols.Rounded.Content_copy, stringResource(R.string.chat_copy)) {
                                     scope.launch { clipboard.copyText(message.content) }
                                     actionsShown = false
@@ -145,6 +152,8 @@ fun AssistantReply(
     modifier: Modifier = Modifier,
     avatarHandoff: AvatarHandoff? = null,
     onFork: (() -> Unit)? = null,
+    pinned: Boolean = false,
+    onTogglePin: (() -> Unit)? = null,
 ) {
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         val awaitingAvatar = avatarHandoff?.isActive == true
@@ -173,7 +182,7 @@ fun AssistantReply(
         if (reply.isWaiting && reply.retry == null) ShimmerText(stringResource(R.string.chat_thinking))
         reply.retry?.let { RetryBanner(it) }
         reply.end?.let { end -> ReplyExtras(end, onSend) }
-        ReplyFooter(reply, showUsage, isSpeaking, onRegenerate, onToggleSpeech, onFork)
+        ReplyFooter(reply, showUsage, isSpeaking, onRegenerate, onToggleSpeech, onFork, pinned, onTogglePin)
     }
 }
 
@@ -192,11 +201,16 @@ private fun ReplyFooter(
     onRegenerate: () -> Unit,
     onToggleSpeech: () -> Unit,
     onFork: (() -> Unit)?,
+    pinned: Boolean,
+    onTogglePin: (() -> Unit)?,
 ) {
     val clipboard = LocalClipboard.current
     val scope = rememberCoroutineScope()
     val end = reply.end
     Row(verticalAlignment = Alignment.CenterVertically) {
+        if (onTogglePin != null) {
+            ActionIcon(if (pinned) MaterialSymbols.RoundedFilled.Push_pinFilled else MaterialSymbols.Rounded.Push_pin, stringResource(if (pinned) R.string.unpin else R.string.pin), onClick = onTogglePin)
+        }
         if (end != null && end.fullText.isNotEmpty()) {
             ActionIcon(MaterialSymbols.Rounded.Content_copy, stringResource(R.string.chat_copy)) { scope.launch { clipboard.copyText(end.fullText) } }
         }

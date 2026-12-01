@@ -79,4 +79,30 @@ class MessageBranchesTest {
         assertTrue(copies.all { it.chatId == "fork" })
         assertEquals(kept.map { it.content }, copies.map { it.content })
     }
+
+    @Test
+    fun `a pin survives the copy that builds a fork`() {
+        val kept = listOf(row("u1", MessageRole.USER, null).copy(pinnedAt = 123L), row("a1", MessageRole.ASSISTANT, "u1"))
+        var counter = 0
+
+        val copies = MessageBranches.copyTo("fork", kept) { "new-${++counter}" }
+
+        assertEquals(123L, copies[0].pinnedAt)
+        assertNull(copies[1].pinnedAt)
+    }
+
+    @Test
+    fun `a fork carries pins only for messages up to the split`() {
+        val path = listOf(
+            row("u1", MessageRole.USER, null).copy(pinnedAt = 10L),
+            row("a1", MessageRole.ASSISTANT, "u1"),
+            row("u2", MessageRole.USER, "a1").copy(pinnedAt = 20L),
+            row("a2", MessageRole.ASSISTANT, "u2"),
+        )
+
+        val kept = MessageBranches.upToReply(path, "a1")
+
+        assertEquals(listOf("u1", "a1"), kept?.map { it.id })
+        assertEquals(listOf(10L), kept?.mapNotNull { it.pinnedAt })
+    }
 }
