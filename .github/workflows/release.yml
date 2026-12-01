@@ -62,8 +62,10 @@ jobs:
             printf 'keyPassword=%s\n' "$KEY_PASSWORD"
           } > keystore/keystore.properties
 
+      # TODO temporary: --no-build-cache stops KSP from being restored from the cache; the restored outputs
+      # do not include app/schemas (Room writes there as a side effect), so the schema would be missing.
       - name: Test and build
-        run: ./gradlew --no-daemon testDebugUnitTest assembleRelease
+        run: ./gradlew --no-daemon --no-build-cache testDebugUnitTest assembleRelease
 
       - name: Remove the signing key
         if: always()
@@ -78,6 +80,10 @@ jobs:
           path: app/schemas/**
           if-no-files-found: warn
           retention-days: 3
+
+      - name: Show the room schema
+        if: always() && github.ref_type != 'tag'
+        run: ls -la app/schemas/dev.fish.fugu.data.db.AppDatabase || true
 
       - name: Check the signature
         run: |
