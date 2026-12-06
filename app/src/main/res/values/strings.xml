@@ -1138,4 +1138,25 @@
     <string name="skills_enabled_summary">The assistant loads it when a request matches</string>
     <string name="skills_delete_confirm">Delete this skill from the phone?</string>
     <string name="skills_cancel">Cancel</string>
+    <string name="settings_usage">Usage and costs</string>
+    <string name="settings_usage_summary">Spending and tokens by model</string>
+    <string name="usage_period_day">1d</string>
+    <string name="usage_period_week">7d</string>
+    <string name="usage_period_month">30d</string>
+    <string name="usage_period_all">All</string>
+    <string name="usage_metric_cost">Money</string>
+    <string name="usage_metric_tokens">Tokens</string>
+    <string name="usage_spent">Spent</string>
+    <string name="usage_used_tokens">Tokens used</string>
+    <string name="usage_no_prices">The providers did not report prices for these replies</string>
+    <string name="usage_input">Input</string>
+    <string name="usage_output">Output</string>
+    <string name="usage_replies">Replies</string>
+    <string name="usage_cached">%1$s of the input came from cache</string>
+    <string name="usage_timeline_cost">Spending over time, $</string>
+    <string name="usage_timeline_tokens">Tokens over time, thousands</string>
+    <string name="usage_by_model">By model</string>
+    <string name="usage_unpriced">%1$d replies have no price and count only as tokens</string>
+    <string name="usage_empty">Nothing used in this period</string>
+    <string name="usage_empty_body">Tokens and prices appear here after the assistant replies</string>
 </resources>

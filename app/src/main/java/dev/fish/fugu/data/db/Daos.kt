@@ -25,6 +25,8 @@ data class ChatSummary(
 
 data class AttachedFiles(val role: MessageRole, val attachmentsJson: String, val createdAt: Long)
 
+data class UsageRow(val modelId: String?, val createdAt: Long, val promptTokens: Int, val completionTokens: Int, val cachedTokens: Int?, val costUsd: Double?)
+
 data class MessageNode(val id: String, val parentId: String?, val createdAt: Long)
 
 data class MessageHit(
@@ -226,6 +228,9 @@ abstract class MessageDao {
         """,
     )
     abstract suspend fun attachedFiles(): List<AttachedFiles>
+
+    @Query("SELECT modelId, createdAt, promptTokens, completionTokens, cachedTokens, costUsd FROM messages WHERE promptTokens IS NOT NULL AND completionTokens IS NOT NULL ORDER BY createdAt")
+    abstract fun observeUsage(): Flow<List<UsageRow>>
 
     @Query("UPDATE messages SET status = 'CANCELLED' WHERE status = 'STREAMING'")
     abstract suspend fun markInterruptedStreams()

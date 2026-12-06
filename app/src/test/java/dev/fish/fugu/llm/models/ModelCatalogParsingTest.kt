@@ -94,6 +94,16 @@ class ModelCatalogParsingTest {
         assertEquals(listOf("eleven_flash_v2_5", "eleven_multilingual_v2"), ids)
     }
 
+
+    @Test
+    fun `model prices parse and calculate cached token cost`() {
+        val info = ModelInfoParser.parseList(Json.parseToJsonElement("""{"data":[{"id":"priced","pricing":{"prompt":"0.000002","completion":"0.00001","input_cache_read":"0.0000005"}}]}""")).single()
+        val price = info.pricing!!
+        assertEquals(2.0, price.inputPerMillion, 1e-9)
+        assertEquals(10.0, price.outputPerMillion, 1e-9)
+        assertEquals(0.0034, price.costOf(1_000, 200, 400), 1e-12)
+    }
+
     @Test
     fun `details are read only on request`() {
         val body = """{"models":[{"name":"models/gemini-embedding-001","displayName":"Gemini Embedding","description":"Text embeddings",

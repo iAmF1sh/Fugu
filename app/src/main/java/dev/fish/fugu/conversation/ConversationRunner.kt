@@ -231,7 +231,7 @@ class ConversationRunner(
                     is CompletionEvent.ImageOutput -> draft.copy(images = draft.images + event.url)
                     is CompletionEvent.ToolCallDelta -> draft.copy(toolCalls = accumulator.apply { add(event) }.calls())
                     is CompletionEvent.Finished -> draft
-                    is CompletionEvent.Usage -> draft.copy(usage = event.usage)
+                    is CompletionEvent.Usage -> draft.copy(usage = event.usage.pricedWith(info.pricing))
                 }
                 publish(chatId, draft)
             }
@@ -338,6 +338,7 @@ class ConversationRunner(
             promptTokens = draft.usage?.promptTokens,
             completionTokens = draft.usage?.completionTokens,
             cachedTokens = draft.usage?.cachedTokens?.takeIf { it > 0 },
+            costUsd = draft.usage?.costUsd,
         )
         chats.save(saved)
         return saved

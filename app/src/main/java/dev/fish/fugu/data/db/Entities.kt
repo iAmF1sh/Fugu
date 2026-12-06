@@ -83,6 +83,7 @@ data class MessageEntity(
     val reasoningTraceJson: String? = null,
     val parentId: String? = null,
     val pinnedAt: Long? = null,
+    val costUsd: Double? = null,
 )
 
 enum class MemoryTier { INSTANT, LONG_TERM }
