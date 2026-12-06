@@ -47,7 +47,7 @@ enum class SettingsPage(
     VOICE(MaterialSymbols.Rounded.Mic, R.string.settings_voice, SettingsSection.CHAT),
     TOOLS(MaterialSymbols.Rounded.Handyman, R.string.settings_tools, SettingsSection.CAPABILITIES),
     SKILLS(MaterialSymbols.Rounded.Menu_book, R.string.settings_skills, SettingsSection.CAPABILITIES),
-    USAGE(MaterialSymbols.Rounded.Monitoring, R.string.settings_usage, SettingsSection.APP),
+    USAGE(MaterialSymbols.Rounded.Monitoring, R.string.settings_usage, SettingsSection.ASSISTANT),
     MCP(MaterialSymbols.Rounded.Extension, R.string.settings_mcp, SettingsSection.CAPABILITIES, { it.mcp }),
     PHONE_USE(MaterialSymbols.Rounded.Touch_app, R.string.settings_phone_use, SettingsSection.CAPABILITIES, { it.phoneControl }),
     ACCESS(MaterialSymbols.Rounded.Shield_person, R.string.settings_access, SettingsSection.CAPABILITIES, { it.shellAndFiles }),

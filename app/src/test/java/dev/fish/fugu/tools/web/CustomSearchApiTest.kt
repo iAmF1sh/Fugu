@@ -56,6 +56,14 @@ class CustomSearchApiTest {
         assertEquals("https://search.example.com/v1?q=c%2B%2B+%26+kotlin&n=3&token=a+b", request.url.toString())
     }
 
+    @Test
+    fun `placeholder-like text in a query is not expanded again`() {
+        val request = CustomSearchApi.request(exa, "keep {count} and {key}", 7)
+        val body = Json.parseToJsonElement(Buffer().also { request.body!!.writeTo(it) }.readUtf8()).jsonObject
+        assertEquals("keep {count} and {key}", body.getValue("query").jsonPrimitive.content)
+        assertEquals("secret", request.header("x-api-key"))
+    }
+
     @Test(expected = ToolArgumentException::class)
     fun `a key placeholder without a key is refused`() {
         CustomSearchApi.request(exa.copy(apiKey = " "), "query", 5)

@@ -15,7 +15,6 @@ import okhttp3.RequestBody.Companion.toRequestBody
 import java.net.URLEncoder
 
 internal object CustomSearchApi {
-    private val placeholder = Regex("""\{(query|count|key)}""")
     private val jsonBody = "application/json; charset=utf-8".toMediaType()
 
     fun request(custom: CustomSearch, query: String, count: Int): Request {
@@ -47,8 +46,21 @@ internal object CustomSearchApi {
         return SearchHit(title, link, snippet)
     }
 
-    private fun fill(template: String, values: Map<String, String>, encode: (String) -> String): String =
-        placeholder.replace(template) { match -> encode(values.getValue(match.groupValues[1])) }
+    private fun fill(template: String, values: Map<String, String>, encode: (String) -> String): String {
+        val result = StringBuilder(template.length)
+        var index = 0
+        while (index < template.length) {
+            val end = if (template[index] == '{') template.indexOf('}', index + 1) else -1
+            val value = if (end >= 0) values[template.substring(index + 1, end)] else null
+            if (value != null) {
+                result.append(encode(value))
+                index = end + 1
+            } else {
+                result.append(template[index++])
+            }
+        }
+        return result.toString()
+    }
 
     private fun urlEncoded(text: String): String = URLEncoder.encode(text, Charsets.UTF_8.name())
 
