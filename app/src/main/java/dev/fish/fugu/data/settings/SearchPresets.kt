@@ -16,5 +16,15 @@ object SearchPresets {
         ),
     )
 
-    val all = listOf(EXA)
+    val TAVILY = SearchPreset(
+        name = "Tavily",
+        template = CustomSearch(
+            url = "https://api.tavily.com/search",
+            method = SearchMethod.POST,
+            headers = listOf(HeaderEntry("Authorization", "Bearer ${CustomSearch.KEY_PLACEHOLDER}")),
+            body = """{"query": "${CustomSearch.QUERY_PLACEHOLDER}", "max_results": ${CustomSearch.COUNT_PLACEHOLDER}}""",
+        ),
+    )
+
+    val all = listOf(EXA, TAVILY)
 }

@@ -47,6 +47,23 @@ class CustomSearchApiTest {
     }
 
     @Test
+    fun `Tavily preset sends a bearer-authenticated search and reads results`() = runTest {
+        server.enqueue(MockResponse.Builder().body("""{"results":[{"title":"A fish","url":"https://fish.example","content":"A fish result"}]}""").build())
+        val custom = SearchPresets.TAVILY.applyTo(CustomSearch(apiKey = "secret")).copy(url = server.url("/search").toString())
+        val searcher = WebSearcher(HttpClientProvider(flowOf(NetworkSettings()), TestScope()))
+
+        val hits = searcher.search("рыбы", 5, SearchSettings(backend = SearchBackend.CUSTOM, custom = custom))
+
+        val request = server.takeRequest()
+        assertEquals("POST", request.method)
+        assertEquals("Bearer secret", request.headers["Authorization"])
+        val body = Json.parseToJsonElement(request.body!!.utf8()).jsonObject
+        assertEquals("рыбы", body.getValue("query").jsonPrimitive.content)
+        assertEquals(5, body.getValue("max_results").jsonPrimitive.content.toInt())
+        assertEquals(listOf(SearchHit("A fish", "https://fish.example", "A fish result")), hits)
+    }
+
+    @Test
     fun `a get request encodes the query in the address`() {
         val custom = CustomSearch(url = "https://search.example.com/v1?q={query}&n={count}&token={key}", method = SearchMethod.GET, apiKey = "a b")
 
