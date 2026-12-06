@@ -64,6 +64,19 @@ class CustomSearchApiTest {
     }
 
     @Test
+    fun `a custom search error names the address that answered`() = runTest {
+        server.enqueue(MockResponse.Builder().code(404).build())
+        val custom = exa.copy(url = server.url("/search/").toString())
+        val searcher = WebSearcher(HttpClientProvider(flowOf(NetworkSettings()), TestScope()))
+
+        val failure = runCatching { searcher.search("q", 3, SearchSettings(backend = SearchBackend.CUSTOM, custom = custom)) }.exceptionOrNull()
+
+        assertTrue(failure is ToolArgumentException)
+        assertTrue(failure?.message.orEmpty().contains("404"))
+        assertTrue(failure?.message.orEmpty().contains("/search/"))
+    }
+
+    @Test
     fun `a get request encodes the query in the address`() {
         val custom = CustomSearch(url = "https://search.example.com/v1?q={query}&n={count}&token={key}", method = SearchMethod.GET, apiKey = "a b")
 
