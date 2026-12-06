@@ -3,6 +3,7 @@ package dev.fish.fugu.tools.web
 import dev.fish.fugu.data.settings.SearchBackend
 import dev.fish.fugu.data.settings.SearchSettings
 import dev.fish.fugu.net.HttpClientProvider
+import dev.fish.fugu.net.HttpStatusException
 import dev.fish.fugu.net.fetchText
 import dev.fish.fugu.tools.ToolArgumentException
 import kotlinx.serialization.Serializable
@@ -83,7 +84,11 @@ class WebSearcher(private val httpClients: HttpClientProvider, private val local
 
     private suspend fun customApi(query: String, count: Int, settings: SearchSettings): List<SearchHit> {
         val request = CustomSearchApi.request(settings.custom, query, count)
-        val body = httpClients.current().fetchText(request)
+        val body = try {
+            httpClients.current().fetchText(request)
+        } catch (e: HttpStatusException) {
+            throw ToolArgumentException("Custom search answered ${e.message.trim()} to ${request.method} ${request.url}. Check the address and method in tool settings")
+        }
         return CustomSearchApi.hits(json.parseToJsonElement(body), settings.custom)
     }
 
