@@ -60,7 +60,26 @@ object ModelInfoParser {
             },
             toolUse = parameters?.contains("tools") ?: capabilities?.flag("function_calling", "tools") ?: entry.flag("supports_tools"),
             details = if (withDetails) detailsOf(entry) else null,
+            pricing = priceOf(entry),
         )
+    }
+
+
+    private fun priceOf(entry: JsonObject): ModelPrice? {
+        val table = listOf("pricing", "price", "prices", "cost").firstNotNullOfOrNull { entry[it] as? JsonObject }
+        fun number(obj: JsonObject?, keys: List<String>): Double? = keys.firstNotNullOfOrNull { key ->
+            val value = obj?.get(key) as? JsonPrimitive
+            value?.doubleOrNull ?: value?.contentOrNull?.toDoubleOrNull()
+        }
+        val input = number(table, listOf("prompt", "input", "input_tokens", "prompt_tokens", "input_price", "in"))
+            ?: number(entry, listOf("input_price", "prompt_price", "input_cost_per_token", "price_input", "input_cost_per_million")) ?: return null
+        val output = number(table, listOf("completion", "output", "output_tokens", "completion_tokens", "output_price", "out"))
+            ?: number(entry, listOf("output_price", "completion_price", "price_output", "output_cost_per_million")) ?: return null
+        val cached = number(table, listOf("input_cache_read", "cache_read", "cached_input", "cached_prompt", "cache_read_input_token_cost"))
+            ?: number(entry, listOf("cache_read_input_token_cost", "cached_input_price"))
+        if (input < 0 || output < 0 || !input.isFinite() || !output.isFinite()) return null
+        val scale = if (maxOf(input, output) < 0.001) 1_000_000.0 else 1.0
+        return ModelPrice(input * scale, output * scale, cached?.takeIf { it >= 0 && it.isFinite() }?.times(scale))
     }
 
     private fun detailsOf(entry: JsonObject): ModelDetails? {

@@ -1,6 +1,7 @@
 package dev.fish.fugu.llm
 
 import dev.fish.fugu.llm.models.ModelOutput
+import dev.fish.fugu.llm.models.ModelPrice
 import dev.fish.fugu.llm.models.ReasoningControl
 import dev.fish.fugu.llm.models.ReasoningEffort
 import kotlinx.serialization.Serializable
@@ -40,7 +41,14 @@ sealed interface CompletionEvent {
     data class Usage(val usage: TokenUsage) : CompletionEvent
 }
 
-data class TokenUsage(val promptTokens: Int, val completionTokens: Int, val cachedTokens: Int = 0) {
-    operator fun plus(other: TokenUsage) =
-        TokenUsage(promptTokens + other.promptTokens, completionTokens + other.completionTokens, cachedTokens + other.cachedTokens)
+data class TokenUsage(val promptTokens: Int, val completionTokens: Int, val cachedTokens: Int = 0, val costUsd: Double? = null) {
+    operator fun plus(other: TokenUsage) = TokenUsage(
+        promptTokens + other.promptTokens,
+        completionTokens + other.completionTokens,
+        cachedTokens + other.cachedTokens,
+        if (costUsd == null && other.costUsd == null) null else (costUsd ?: 0.0) + (other.costUsd ?: 0.0),
+    )
+
+    fun pricedWith(price: ModelPrice?): TokenUsage =
+        if (costUsd != null || price == null) this else copy(costUsd = price.costOf(promptTokens, completionTokens, cachedTokens))
 }

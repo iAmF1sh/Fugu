@@ -1141,4 +1141,25 @@
     <string name="skills_enabled_summary">Ассистент подключает его, когда запрос подходит</string>
     <string name="skills_delete_confirm">Удалить скилл с телефона?</string>
     <string name="skills_cancel">Отмена</string>
+    <string name="settings_usage">Расходы</string>
+    <string name="settings_usage_summary">Траты и токены по моделям</string>
+    <string name="usage_period_day">1д</string>
+    <string name="usage_period_week">7д</string>
+    <string name="usage_period_month">30д</string>
+    <string name="usage_period_all">Всё</string>
+    <string name="usage_metric_cost">Деньги</string>
+    <string name="usage_metric_tokens">Токены</string>
+    <string name="usage_spent">Потрачено</string>
+    <string name="usage_used_tokens">Использовано токенов</string>
+    <string name="usage_no_prices">Провайдеры не сообщили цены за эти ответы</string>
+    <string name="usage_input">Вход</string>
+    <string name="usage_output">Выход</string>
+    <string name="usage_replies">Ответы</string>
+    <string name="usage_cached">%1$s входа взято из кеша</string>
+    <string name="usage_timeline_cost">Траты по времени, $</string>
+    <string name="usage_timeline_tokens">Токены по времени, тыс.</string>
+    <string name="usage_by_model">По моделям</string>
+    <string name="usage_unpriced">У %1$d ответов нет цены, они учтены только в токенах</string>
+    <string name="usage_empty">За этот период расходов нет</string>
+    <string name="usage_empty_body">Токены и цены появятся здесь после ответов ассистента</string>
 </resources>

@@ -12,6 +12,7 @@ import dev.fish.fugu.data.db.MessageEntity
 import dev.fish.fugu.data.db.MessageHit
 import dev.fish.fugu.data.db.MessageRole
 import dev.fish.fugu.data.db.MessageStatus
+import dev.fish.fugu.data.db.UsageRow
 import dev.fish.fugu.data.db.TitleSource
 import dev.fish.fugu.data.settings.ModelSelection
 import kotlinx.coroutines.flow.Flow
@@ -34,6 +35,8 @@ class ChatRepository(
     fun observeSummaries(): Flow<List<ChatSummary>> = chatDao.observeSummaries()
 
     fun observeFolders(): Flow<List<FolderEntity>> = folderDao.observeAll()
+
+    fun observeUsage(): Flow<List<UsageRow>> = messageDao.observeUsage()
 
     suspend fun searchChatIds(query: String): Set<String> = chatDao.search(CaseBlindPattern.containing(query)).toSet()
 
@@ -139,6 +142,7 @@ class ChatRepository(
             promptTokens = null,
             completionTokens = null,
             cachedTokens = null,
+            costUsd = null,
         ).also { save(it) }
 
     suspend fun save(message: MessageEntity) {
