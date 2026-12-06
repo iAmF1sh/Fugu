@@ -63,14 +63,7 @@ jobs:
           } > keystore/keystore.properties
 
       - name: Test and build
-        run: ./gradlew --no-daemon --no-build-cache testDebugUnitTest assembleRelease
-
-      - name: Keep the Room schema for this run
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
-        with:
-          name: room-schema-${{ github.sha }}
-          path: app/schemas/**
-          retention-days: 3
+        run: ./gradlew --no-daemon testDebugUnitTest assembleRelease
 
       - name: Remove the signing key
         if: always()
