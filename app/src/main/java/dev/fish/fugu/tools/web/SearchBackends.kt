@@ -87,7 +87,7 @@ class WebSearcher(private val httpClients: HttpClientProvider, private val local
         val body = try {
             httpClients.current().fetchText(request)
         } catch (e: HttpStatusException) {
-            throw ToolArgumentException("Custom search answered ${e.message.trim()} to ${request.method} ${request.url}. Check the address and method in tool settings")
+            throw ToolArgumentException("Custom search answered ${e.message.orEmpty().trim()} to ${request.method} ${request.url}. Check the address and method in tool settings")
         }
         return CustomSearchApi.hits(json.parseToJsonElement(body), settings.custom)
     }
