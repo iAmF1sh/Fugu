@@ -75,6 +75,7 @@ import dev.fish.fugu.ui.components.appViewModel
 import dev.fish.fugu.ui.text.UiText
 import dev.fish.fugu.ui.text.resolve
 import dev.fish.fugu.voice.DictationViewModel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
@@ -84,6 +85,7 @@ fun AssistantOverlay(
     onDismiss: () -> Unit,
     onOpenInApp: (chatId: String?) -> Unit,
     onPickAttachment: (AttachSource) -> Unit,
+    onCaptureScreen: suspend () -> ScreenCapture,
     onBackHandler: ((() -> Boolean)?) -> Unit,
 ) {
     val context = LocalContext.current
@@ -122,6 +124,7 @@ fun AssistantOverlay(
     val menu = remember(activation) { AttachMenuState() }
     val lightbox = remember(activation) { LightboxController() }
     var closing by remember(activation) { mutableStateOf(false) }
+    var capturing by remember(activation) { mutableStateOf(false) }
     var glowDone by remember(activation) { mutableStateOf(look.glow == AssistantGlow.OFF) }
     var composerHeight by remember { mutableIntStateOf(with(density) { DEFAULT_COMPOSER_HEIGHT.roundToPx() }) }
 
@@ -135,6 +138,27 @@ fun AssistantOverlay(
         keyboard?.hide()
         focusManager.clearFocus()
         menu.open()
+    }
+    val attachScreenshot: () -> Unit = {
+        if (!capturing) {
+            menu.close()
+            keyboard?.hide()
+            focusManager.clearFocus()
+            capturing = true
+            scope.launch {
+                try {
+                    delay(KEYBOARD_HIDE_WAIT_MS)
+                    when (val capture = onCaptureScreen()) {
+                        is ScreenCapture.Image -> viewModel.attachScreenshot(capture.jpeg)
+                        is ScreenCapture.Failed -> Toast
+                            .makeText(context, context.getString(R.string.overlay_screenshot_failed, capture.reason), Toast.LENGTH_SHORT)
+                            .show()
+                    }
+                } finally {
+                    capturing = false
+                }
+            }
+        }
     }
 
     DisposableEffect(menu, lightbox) {
@@ -195,8 +219,10 @@ fun AssistantOverlay(
             ) { chrome ->
                 OverlayHeader(
                     agentName = state.agentName,
-                    canOpen = state.chatId != null,
-                    onOpenInApp = { onOpenInApp(state.chatId) },
+                    onOpenInApp = {
+                        viewModel.saveDraft(input)
+                        onOpenInApp(state.chatId)
+                    },
                     modifier = Modifier.collapsing(chrome),
                 )
                 Conversation {
@@ -255,6 +281,7 @@ fun AssistantOverlay(
             AttachMenuLayer(
                 menu = menu,
                 library = container.library,
+                onScreenshot = attachScreenshot,
                 onSource = { source ->
                     menu.close()
                     onPickAttachment(source)
@@ -284,14 +311,18 @@ private fun ColumnScope.Conversation(content: @Composable BoxScope.() -> Unit) {
 }
 
 @Composable
-private fun OverlayHeader(agentName: String, canOpen: Boolean, onOpenInApp: () -> Unit, modifier: Modifier = Modifier) {
+private fun OverlayHeader(
+    agentName: String,
+    onOpenInApp: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         modifier = modifier.fillMaxWidth().padding(start = 20.dp, end = 12.dp),
     ) {
         Text(agentName, style = MaterialTheme.typography.titleLargeEmphasized, modifier = Modifier.weight(1f))
-        IconButton(onClick = onOpenInApp, enabled = canOpen, shapes = IconButtonDefaults.shapes()) {
+        IconButton(onClick = onOpenInApp, shapes = IconButtonDefaults.shapes()) {
             Icon(MaterialSymbols.Rounded.Open_in_new, contentDescription = stringResource(R.string.overlay_open_in_app))
         }
     }
@@ -316,3 +347,4 @@ private val COMPACT_BOTTOM_MARGIN = 20.dp
 private val CARD_SIDE_MARGIN = 8.dp
 private val CARD_VERTICAL_MARGIN = 4.dp
 private val BARE_ZONE: Dp = 8.dp
+private const val KEYBOARD_HIDE_WAIT_MS = 200L
