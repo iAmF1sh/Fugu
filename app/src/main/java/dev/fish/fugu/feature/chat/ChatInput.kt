@@ -36,6 +36,7 @@ import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.FilledTonalIconButton
@@ -62,7 +63,9 @@ import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
@@ -364,7 +367,12 @@ private val FIELD_SIDE_INSET = 12.dp
 private val FIELD_VERTICAL_INSET = 12.dp
 private val FIELD_MIN_HEIGHT = 48.dp
 private val ACTION_SIZE = 48.dp
+private const val LIGHT_CONTAINER_LUMINANCE = 0.5f
+private val ICON_ON_LIGHT = Color(0xFF1B1B21)
 private val SIDE_BUTTON_GAP = 6.dp
+
+private val ColorScheme.isDarkScheme: Boolean
+    get() = surface.luminance() < LIGHT_CONTAINER_LUMINANCE
 
 private enum class ComposerAction(val icon: ImageVector, @StringRes val description: Int) {
     SEND(MaterialSymbols.Rounded.Arrow_upward, R.string.chat_send),
@@ -376,11 +384,18 @@ private enum class ComposerAction(val icon: ImageVector, @StringRes val descript
 @Composable
 private fun ActionButton(action: ComposerAction, enabled: Boolean, onClick: () -> Unit) {
     val scheme = MaterialTheme.colorScheme
+    val dimmed = scheme.isDarkScheme
     FilledIconButton(
         onClick = onClick,
         enabled = enabled,
         shape = CircleShape,
         colors = IconButtonDefaults.filledIconButtonColors(
+            containerColor = if (dimmed) scheme.primaryContainer else scheme.primary,
+            contentColor = when {
+                dimmed -> scheme.onPrimaryContainer
+                scheme.primary.luminance() > LIGHT_CONTAINER_LUMINANCE -> ICON_ON_LIGHT
+                else -> scheme.onPrimary
+            },
             disabledContainerColor = scheme.surfaceContainerHighest,
             disabledContentColor = scheme.onSurfaceVariant,
         ),
