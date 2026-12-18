@@ -46,6 +46,7 @@ import dev.fish.fugu.R
 import dev.fish.fugu.data.chat.ChatLook
 import dev.fish.fugu.data.settings.ContextDisplay
 import dev.fish.fugu.ui.components.ChatBadge
+import dev.fish.fugu.ui.components.badgeShape
 import dev.fish.fugu.ui.components.VendorGlyph
 import dev.fish.fugu.ui.haptics.clickHaptics
 
@@ -166,7 +167,7 @@ private fun HeaderAvatar(state: ChatUiState, actions: ChatMenuActions) {
         Box(
             Modifier
                 .size(HEADER_BUTTON)
-                .clip(CircleShape)
+                .clip(state.look.badgeShape())
                 .combinedClickable(
                     onClickLabel = stringResource(R.string.chat_more_options),
                     onLongClickLabel = stringResource(R.string.chat_look_title),
