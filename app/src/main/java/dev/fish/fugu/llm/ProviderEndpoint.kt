@@ -29,6 +29,7 @@ class ProviderEndpoint(
             }
             ApiFormat.GEMINI -> if (secret.isNotEmpty()) builder.header("x-goog-api-key", secret)
             ApiFormat.ELEVENLABS -> if (secret.isNotEmpty()) builder.header("xi-api-key", secret)
+            ApiFormat.DEEPSEEK -> if (secret.isNotEmpty()) builder.header("Authorization", "Bearer $secret")
         }
         provider.extraHeaders.filter { it.name.isNotBlank() }.forEach { builder.header(it.name.trim(), it.value) }
         return builder

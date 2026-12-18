@@ -20,7 +20,6 @@ import com.composables.icons.materialsymbols.rounded.Graphic_eq
 import com.composables.icons.materialsymbols.rounded.Record_voice_over
 import dev.fish.fugu.R
 import dev.fish.fugu.data.settings.AgentVoice
-import dev.fish.fugu.data.settings.ApiFormat
 import dev.fish.fugu.data.settings.VoiceProvider
 import dev.fish.fugu.data.settings.VoiceSettings
 import dev.fish.fugu.feature.models.OptionPickerSheet
@@ -114,7 +113,7 @@ private fun AgentVoiceSheet(
         emptyHint = stringResource(R.string.picker_voices_empty),
         loading = voices.loading,
         error = voices.error,
-        onRefresh = { loader.load(provider.asEndpointProfile(), force = true) }.takeIf { provider.format != ApiFormat.OPENAI },
+        onRefresh = { loader.load(provider.asEndpointProfile(), force = true) }.takeIf { provider.format.listsVoices },
         onPick = { option -> onChange(choice.copy(voiceId = option.id, voiceName = option.title.takeIf { it != option.id }.orEmpty())) },
     )
     OptionPickerSheet(tabs = listOf(tab), initialTab = 0, onDismiss = onDismiss)
