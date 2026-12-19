@@ -1215,4 +1215,25 @@
     <string name="chat_revert_files">Файлов: %1$d</string>
     <string name="chat_revert_empty">Сообщений пока нет</string>
     <string name="slash_revert_description">Вернуться к прошлому сообщению</string>
+    <string name="changes_chip">Файлов изменено: %1$d</string>
+    <string name="changes_title">Просмотр изменений</string>
+    <string name="changes_undo_all">Отменить все</string>
+    <string name="changes_restore_all">Вернуть все</string>
+    <string name="changes_undo_file">Отменить этот файл</string>
+    <string name="changes_restore_file">Вернуть этот файл</string>
+    <string name="changes_new_file">Новый</string>
+    <string name="changes_undone">Отменено</string>
+    <string name="changes_no_preview">Для этого файла нет предпросмотра</string>
+    <string name="changes_unchanged_lines">Без изменений: %1$d строк</string>
+    <string name="changes_more_lines">…и ещё %1$d строк</string>
+    <string name="changes_conflict_title">Файлы изменились с тех пор</string>
+    <string name="changes_conflict_body">%1$d файлов отредактированы после изменений агента. Перезаписать их?</string>
+    <string name="changes_overwrite">Перезаписать</string>
+    <string name="changes_skip">Пропустить их</string>
+    <string name="changes_not_restored">Не удалось вернуть файлов: %1$d</string>
+    <string name="chat_settings_changes_style">Изменения в ответах</string>
+    <string name="chat_changes_compact">Компактная строка</string>
+    <string name="chat_changes_block">Блоком ниже</string>
+    <string name="tools_edit_file_title">Правка файлов</string>
+    <string name="tools_edit_file_summary">Меняет часть текстового файла</string>
 </resources>

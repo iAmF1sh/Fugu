@@ -40,6 +40,7 @@ fun ExpandableBlock(
     title: String,
     modifier: Modifier = Modifier,
     leading: (@Composable () -> Unit)? = null,
+    trailing: (@Composable () -> Unit)? = null,
     initiallyExpanded: Boolean = false,
     content: @Composable () -> Unit,
 ) {
@@ -75,6 +76,7 @@ fun ExpandableBlock(
                 tint = tint,
                 modifier = Modifier.size(CHEVRON_SIZE).graphicsLayer { rotationZ = HALF_TURN * reveal.value },
             )
+            trailing?.invoke()
         }
         Collapsible(reveal) {
             QuoteRail(Modifier.padding(top = 4.dp, bottom = 4.dp)) { content() }

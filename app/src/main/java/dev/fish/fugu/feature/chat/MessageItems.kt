@@ -54,6 +54,8 @@ import dev.fish.fugu.R
 import dev.fish.fugu.feature.chat.diagram.DiagramCard
 import dev.fish.fugu.data.settings.TypingStyle
 import dev.fish.fugu.conversation.ApprovalDecision
+import dev.fish.fugu.data.changes.ReplyChanges
+import dev.fish.fugu.data.settings.ChangesStyle
 import dev.fish.fugu.ui.avatar.AvatarHandoff
 import dev.fish.fugu.ui.components.AgentAvatar
 import dev.fish.fugu.ui.components.ShimmerText
@@ -154,20 +156,32 @@ fun AssistantReply(
     onFork: (() -> Unit)? = null,
     pinned: Boolean = false,
     onTogglePin: (() -> Unit)? = null,
+    changes: ReplyChanges? = null,
+    changesStyle: ChangesStyle = ChangesStyle.COMPACT,
+    onOpenChanges: (() -> Unit)? = null,
 ) {
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         val awaitingAvatar = avatarHandoff?.isActive == true
-        AgentAvatar(
-            isWorking = reply.isActive && !awaitingAvatar,
-            size = AvatarSize,
-            modifier = (avatarHandoff?.targetModifier() ?: Modifier).alpha(if (awaitingAvatar) 0f else 1f),
-        )
+        val corner: (@Composable () -> Unit)? = if (changes != null && onOpenChanges != null && changesStyle == ChangesStyle.COMPACT) {
+            { ChangesCorner(changes, onOpenChanges) }
+        } else {
+            null
+        }
+        val opensWithWork = reply.parts.firstOrNull() is ReplyPart.Work
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+            AgentAvatar(
+                isWorking = reply.isActive && !awaitingAvatar,
+                size = AvatarSize,
+                modifier = (avatarHandoff?.targetModifier() ?: Modifier).alpha(if (awaitingAvatar) 0f else 1f),
+            )
+            if (!opensWithWork) corner?.invoke()
+        }
         reply.parts.forEachIndexed { index, part ->
             key(index) {
                 when (part) {
                     is ReplyPart.Text -> SelectionContainer { ReplyText(part.content, part.isStreaming, typing, isStopped = part.isStopped) }
                     is ReplyPart.Work -> {
-                        WorkBlock(part)
+                        WorkBlock(part, trailing = corner.takeIf { index == 0 })
                         part.calls.firstOrNull { it.status == ToolStatus.AWAITING_APPROVAL }?.let { call ->
                             key(call.id) { ApprovalCard(call, onDecision = { onApproval(call, it) }) }
                         }
@@ -182,6 +196,7 @@ fun AssistantReply(
         if (reply.isWaiting && reply.retry == null) ShimmerText(stringResource(R.string.chat_thinking))
         reply.retry?.let { RetryBanner(it) }
         reply.end?.let { end -> ReplyExtras(end, onSend) }
+        if (changes != null && onOpenChanges != null && changesStyle == ChangesStyle.BLOCK) ChangesChip(changes, onOpenChanges)
         ReplyFooter(reply, showUsage, isSpeaking, onRegenerate, onToggleSpeech, onFork, pinned, onTogglePin)
     }
 }
