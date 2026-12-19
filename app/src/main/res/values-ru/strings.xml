@@ -1209,4 +1209,10 @@
     <string name="slash_compact_description">Сжать чат, чтобы освободить контекст</string>
     <string name="chat_settings_compact_suggest">Предлагать сжатие от</string>
     <string name="chat_compact_suggest_off">Выкл.</string>
+    <string name="chat_revert_title">Откат к сообщению</string>
+    <string name="chat_revert_action">Откатить</string>
+    <string name="chat_revert_hint">Это сообщение и всё после него исчезнут из чата.</string>
+    <string name="chat_revert_files">Файлов: %1$d</string>
+    <string name="chat_revert_empty">Сообщений пока нет</string>
+    <string name="slash_revert_description">Вернуться к прошлому сообщению</string>
 </resources>

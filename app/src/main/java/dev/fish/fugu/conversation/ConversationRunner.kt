@@ -48,6 +48,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
@@ -203,6 +204,10 @@ class ConversationRunner(
 
     fun cancel(chatId: String) {
         jobs.remove(chatId)?.cancel()
+    }
+
+    suspend fun cancelAndWait(chatId: String) {
+        jobs.remove(chatId)?.cancelAndJoin()
     }
 
     fun cancelAll() {

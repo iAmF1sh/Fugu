@@ -33,6 +33,7 @@ object SlashCommands {
     private const val PREFIX = "/"
     private const val MAX_SUGGESTIONS = 4
     const val COMPACT = "compact"
+    const val REVERT = "revert"
 
     fun matches(text: String, entries: List<SlashEntry>): List<SlashEntry> {
         if (!text.startsWith(PREFIX) || text.any(Char::isWhitespace)) return emptyList()
@@ -42,7 +43,7 @@ object SlashCommands {
 
     fun insertion(entry: SlashEntry): String = "$PREFIX${entry.name} "
 
-    fun builtin(text: String): String? = text.trim().takeIf { it.startsWith(PREFIX) }?.drop(1)?.takeIf { it == COMPACT }
+    fun builtin(text: String): String? = text.trim().takeIf { it.startsWith(PREFIX) }?.drop(1)?.takeIf { it == COMPACT || it == REVERT }
 }
 
 @Composable
@@ -55,6 +56,7 @@ fun rememberSlashSkills(): List<SlashEntry> {
 @Composable
 fun rememberSlashCommands(): List<SlashEntry> = listOf(
     SlashEntry(SlashCommands.COMPACT, stringResource(R.string.slash_compact_description)),
+    SlashEntry(SlashCommands.REVERT, stringResource(R.string.slash_revert_description)),
 ) + rememberSlashSkills()
 
 @Composable

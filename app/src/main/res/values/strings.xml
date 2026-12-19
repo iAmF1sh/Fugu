@@ -1205,4 +1205,10 @@
     <string name="slash_compact_description">Summarize the chat to free up context</string>
     <string name="chat_settings_compact_suggest">Suggest compacting at</string>
     <string name="chat_compact_suggest_off">Off</string>
+    <string name="chat_revert_title">Revert to message</string>
+    <string name="chat_revert_action">Revert</string>
+    <string name="chat_revert_hint">This message and everything after it will be removed from the chat.</string>
+    <string name="chat_revert_files">Files: %1$d</string>
+    <string name="chat_revert_empty">No messages yet</string>
+    <string name="slash_revert_description">Go back to an earlier message</string>
 </resources>

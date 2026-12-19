@@ -107,6 +107,9 @@ interface ChatDao {
     @Query("UPDATE chats SET leafId = :leafId WHERE id = :id")
     suspend fun setLeaf(id: String, leafId: String)
 
+    @Query("UPDATE chats SET leafId = :leafId, updatedAt = :updatedAt WHERE id = :id")
+    suspend fun rewind(id: String, leafId: String?, updatedAt: Long)
+
     @Query("UPDATE chats SET providerId = :providerId, modelId = :modelId, reasoningEffort = :reasoningEffort WHERE id = :id")
     suspend fun setModel(id: String, providerId: String?, modelId: String?, reasoningEffort: String?)
 
