@@ -35,6 +35,11 @@ class SkillStore(private val root: File) {
         return target.takeIf { inside && it.isFile && it.length() <= SkillArchive.MAX_FILE_BYTES }?.readText()
     }
 
+    fun filesOf(name: String): Map<String, File> {
+        val directory = directoryOf(name) ?: return emptyMap()
+        return directory.walkTopDown().filter { it.isFile }.associateBy { it.relativeTo(directory).invariantSeparatorsPath }
+    }
+
     fun install(bundle: SkillBundle) {
         val staging = File(root, "$STAGING_PREFIX${bundle.name}")
         staging.deleteRecursively()

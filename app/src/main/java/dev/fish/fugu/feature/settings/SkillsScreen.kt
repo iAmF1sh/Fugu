@@ -83,6 +83,7 @@ import dev.fish.fugu.ui.components.AppBottomSheet
 import dev.fish.fugu.ui.components.CheckSwitch
 import dev.fish.fugu.ui.components.SearchField
 import dev.fish.fugu.ui.components.SectionHeader
+import dev.fish.fugu.data.backup.ExportOptions
 import dev.fish.fugu.ui.components.SettingsScaffold
 import dev.fish.fugu.ui.components.ShapeBadge
 import dev.fish.fugu.ui.components.appViewModel
@@ -114,6 +115,7 @@ fun SkillsScreen(onBack: () -> Unit) {
     SettingsScaffold(
         title = stringResource(R.string.settings_skills),
         onBack = onBack,
+        actions = { ExportButton("skills", ExportOptions(skills = true)) },
         floatingActionButton = {
             ExtendedFloatingActionButton(
                 onClick = { adding = true },

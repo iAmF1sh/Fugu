@@ -21,6 +21,7 @@ import dev.fish.fugu.data.memory.MemoryStore
 import dev.fish.fugu.data.settings.EmbeddingKind
 import dev.fish.fugu.ui.components.SaveAction
 import dev.fish.fugu.ui.components.SectionHeader
+import dev.fish.fugu.data.backup.ExportOptions
 import dev.fish.fugu.ui.components.SettingsScaffold
 import dev.fish.fugu.ui.components.appViewModel
 
@@ -39,7 +40,12 @@ fun MemorySettingsScreen(onBack: () -> Unit) {
         SaveAction(isDirty, canSave = current.embeddingKind == EmbeddingKind.OFF || current.embeddingsReady) { viewModel.save(onBack) }
     }
 
-    SettingsScaffold(stringResource(R.string.settings_memory), onBack, save = save) { padding ->
+    SettingsScaffold(
+        stringResource(R.string.settings_memory),
+        onBack,
+        actions = { ExportButton("memory", ExportOptions(memory = true)) },
+        save = save,
+    ) { padding ->
         val current = embedding ?: return@SettingsScaffold
         LazyColumn(
             modifier = Modifier.fillMaxSize(),

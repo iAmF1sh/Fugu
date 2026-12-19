@@ -1,6 +1,7 @@
 package dev.fish.fugu
 
 import android.content.Context
+import dev.fish.fugu.data.backup.BackupManager
 import dev.fish.fugu.data.files.ChatSentFiles
 import dev.fish.fugu.data.files.FileLibrary
 import dev.fish.fugu.data.files.RemovalFallback
@@ -141,6 +142,7 @@ class AppContainer(context: Context) {
     val skills = SkillStore(File(appContext.filesDir, SKILLS_DIR))
     val skillInstaller = SkillInstaller(httpClients, skills)
     val skillSearch = SkillSearchClient(httpClients)
+    val backup = BackupManager(appContext, database.chatDao(), database.messageDao(), database.folderDao(), database.memoryDao(), settings, attachments, skills)
 
     val keyPool = KeyPool()
     val completions = ChatCompletionClient(httpClients, health.streamDiagnostics(), keyPool)

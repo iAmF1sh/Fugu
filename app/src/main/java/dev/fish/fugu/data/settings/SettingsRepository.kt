@@ -8,6 +8,7 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import dev.fish.fugu.data.backup.SecretFields
 import dev.fish.fugu.llm.models.ReasoningEffort
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -55,6 +56,26 @@ class SettingsRepository(
         .distinctUntilChanged()
 
     suspend fun current(): AppSettings = withContext(Dispatchers.Default) { toAppSettings(store.data.first()) }
+
+    suspend fun snapshot(): Map<String, String> = withContext(Dispatchers.Default) {
+        store.data.first().asMap().entries.mapNotNull { (key, value) ->
+            val text = value as? String ?: return@mapNotNull null
+            val plain = if (key.name.endsWith(ENCRYPTED_SUFFIX)) runCatching { cipher.decrypt(text) }.getOrNull() else text
+            plain?.let { key.name to it }
+        }.toMap()
+    }
+
+    suspend fun restore(values: Map<String, String>, fillSecrets: Boolean) = store.edit { prefs ->
+        values.forEach { (name, value) ->
+            val key = stringPreferencesKey(name)
+            if (name.endsWith(ENCRYPTED_SUFFIX)) {
+                val current = prefs[key]?.let { runCatching { cipher.decrypt(it) }.getOrNull() }
+                prefs[key] = cipher.encrypt(if (fillSecrets) SecretFields.fill(value, current) else value)
+            } else {
+                prefs[key] = value
+            }
+        }
+    }
 
     suspend fun upsertProvider(provider: ProviderProfile) = editProviders { providers ->
         val index = providers.indexOfFirst { it.id == provider.id }
@@ -272,5 +293,6 @@ class SettingsRepository(
 
     private companion object {
         const val TAG = "SettingsRepository"
+        const val ENCRYPTED_SUFFIX = "_encrypted"
     }
 }

@@ -58,6 +58,9 @@ interface ChatDao {
     @Query("SELECT * FROM chats WHERE id = :id")
     suspend fun get(id: String): ChatEntity?
 
+    @Query("SELECT * FROM chats")
+    suspend fun all(): List<ChatEntity>
+
     @Insert(onConflict = OnConflictStrategy.ABORT)
     suspend fun insert(chat: ChatEntity)
 
@@ -145,6 +148,12 @@ interface FolderDao {
     @Insert(onConflict = OnConflictStrategy.ABORT)
     suspend fun insert(folder: FolderEntity)
 
+    @Query("SELECT * FROM folders")
+    suspend fun all(): List<FolderEntity>
+
+    @Upsert
+    suspend fun upsert(folder: FolderEntity)
+
     @Query("UPDATE folders SET name = :name, iconKey = :iconKey, colorKey = :colorKey WHERE id = :id")
     suspend fun update(id: String, name: String, iconKey: String?, colorKey: String?)
 
@@ -214,6 +223,15 @@ abstract class MessageDao {
         moveLeaf(chatId, keepId, at)
     }
 
+    @Query("DELETE FROM chats WHERE id = :id")
+    abstract suspend fun deleteChat(id: String)
+
+    @Transaction
+    open suspend fun replace(chat: ChatEntity, messages: List<MessageEntity>) {
+        deleteChat(chat.id)
+        fork(chat, messages)
+    }
+
     @Transaction
     open suspend fun fork(chat: ChatEntity, messages: List<MessageEntity>) {
         insertChat(chat)
@@ -252,6 +270,9 @@ interface MemoryDao {
 
     @Query("SELECT * FROM memories WHERE id = :id")
     suspend fun get(id: String): MemoryEntity?
+
+    @Query("SELECT * FROM memories")
+    suspend fun all(): List<MemoryEntity>
 
     @Upsert
     suspend fun upsert(memory: MemoryEntity)
