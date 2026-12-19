@@ -2,6 +2,11 @@ package dev.fish.fugu.feature.chat
 
 import android.Manifest
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.lazy.LazyListState
@@ -42,6 +47,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -73,7 +79,9 @@ import dev.fish.fugu.R
 import dev.fish.fugu.assistant.AttachMenuLayer
 import dev.fish.fugu.assistant.AttachMenuState
 import dev.fish.fugu.assistant.AttachPage
+import dev.fish.fugu.data.changes.ReplyChanges
 import dev.fish.fugu.data.settings.AttachMenuStyle
+import dev.fish.fugu.data.settings.ChangesStyle
 import dev.fish.fugu.data.settings.ChatHeaderStyle
 import dev.fish.fugu.data.settings.TypingStyle
 import dev.fish.fugu.conversation.ApprovalDecision
@@ -96,11 +104,20 @@ import kotlinx.coroutines.launch
 
 @Composable
 fun ChatScreen(chatId: String?, onBack: () -> Unit, onOpenChat: (String) -> Unit, focusMessageId: String? = null) {
-    val viewModel = appViewModel(key = "chat-$chatId") { ChatViewModel(chatId, focusMessageId, it.chats, it.conversations, it.attachments, it.approvals, it.prompts, it.settings, it.modelCatalog, it.applicationScope, it::newSpeechSynthesizer) }
+    val viewModel = appViewModel(key = "chat-$chatId") {
+        ChatViewModel(
+            chatId, focusMessageId, it.chats, it.conversations, it.attachments, it.approvals, it.prompts, it.settings, it.modelCatalog,
+            it.applicationScope, it::newSpeechSynthesizer, history = it.fileHistory, rollback = it.changeRollback,
+        )
+    }
     val state by viewModel.state.collectAsStateWithLifecycle()
     val error by viewModel.errors.collectAsStateWithLifecycle()
     val speechError by viewModel.speechError.collectAsStateWithLifecycle()
     val speakingId by viewModel.speakingId.collectAsStateWithLifecycle()
+    val changes by viewModel.changes.collectAsStateWithLifecycle()
+    var reviewing by remember { mutableStateOf<String?>(null) }
+    var lastReviewed by remember { mutableStateOf<String?>(null) }
+    if (reviewing != null) lastReviewed = reviewing
     val prompt by viewModel.pendingPrompt.collectAsStateWithLifecycle()
     val snackbarHost = remember { SnackbarHostState() }
     val context = LocalContext.current
@@ -193,6 +210,20 @@ fun ChatScreen(chatId: String?, onBack: () -> Unit, onOpenChat: (String) -> Unit
 
     speechError?.let { SpeechErrorDialog(it, onDismiss = viewModel::consumeSpeechError) }
 
+    AnimatedVisibility(
+        visible = reviewing != null,
+        enter = slideInHorizontally { it / 3 } + fadeIn(),
+        exit = slideOutHorizontally { it / 3 } + fadeOut(),
+    ) {
+        ChangesReview(
+            changes = lastReviewed?.let(changes::get),
+            loadDiff = viewModel::diffOf,
+            plan = viewModel::planChanges,
+            apply = viewModel::applyChanges,
+            onClose = { reviewing = null },
+        )
+    }
+
     if (reverting) {
         RevertSheet(
             messages = state.messages.filterIsInstance<ChatItem.User>().asReversed(),
@@ -268,6 +299,9 @@ fun ChatScreen(chatId: String?, onBack: () -> Unit, onOpenChat: (String) -> Unit
                                 pinnedIds = state.pinnedIds.toSet(),
                                 onTogglePin = viewModel::togglePin,
                                 onLoadEarlier = viewModel::loadEarlier,
+                                changes = changes,
+                                changesStyle = state.changesStyle,
+                                onOpenChanges = { reviewing = it },
                             )
                         }
                         if (isEmpty || handoff.isActive) {
@@ -382,6 +416,9 @@ fun MessageList(
     pinnedIds: Set<String> = emptySet(),
     onTogglePin: ((String) -> Unit)? = null,
     onLoadEarlier: (() -> Unit)? = null,
+    changes: Map<String, ReplyChanges> = emptyMap(),
+    changesStyle: ChangesStyle = ChangesStyle.COMPACT,
+    onOpenChanges: ((String) -> Unit)? = null,
 ) {
     val handoffTargetId = if (avatarHandoff?.isActive == true) messages.firstOrNull { it is ChatItem.Reply }?.id else null
     val newestId = messages.lastOrNull()?.id
@@ -468,6 +505,9 @@ fun MessageList(
                         onFork = onFork?.let { fork -> { fork(item) } },
                         pinned = item.id in pinnedIds,
                         onTogglePin = onTogglePin?.let { toggle -> { toggle(item.id) } },
+                        changes = changes[item.id],
+                        changesStyle = changesStyle,
+                        onOpenChanges = onOpenChanges?.let { open -> { open(item.id) } },
                     )
                 }
             }

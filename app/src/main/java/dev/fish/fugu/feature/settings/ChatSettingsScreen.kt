@@ -14,6 +14,7 @@ import com.composables.icons.materialsymbols.rounded.Attach_file
 import com.composables.icons.materialsymbols.rounded.Auto_awesome
 import com.composables.icons.materialsymbols.rounded.Autorenew
 import com.composables.icons.materialsymbols.rounded.Compress
+import com.composables.icons.materialsymbols.rounded.Description
 import com.composables.icons.materialsymbols.rounded.Data_usage
 import com.composables.icons.materialsymbols.rounded.Numbers
 import com.composables.icons.materialsymbols.rounded.Pie_chart
@@ -21,6 +22,7 @@ import com.composables.icons.materialsymbols.rounded.Web_asset
 import dev.fish.fugu.R
 import dev.fish.fugu.data.settings.AttachMenuStyle
 import dev.fish.fugu.data.settings.ChatHeaderStyle
+import dev.fish.fugu.data.settings.ChangesStyle
 import dev.fish.fugu.data.settings.ContextDisplay
 import dev.fish.fugu.feature.chat.TokenText
 import dev.fish.fugu.ui.components.DropdownOption
@@ -35,6 +37,7 @@ fun ChatSettingsScreen(onBack: () -> Unit) {
     val attachMenus = attachMenuOptions()
     val headerStyles = ChatHeaderStyle.entries.map { DropdownOption(it, stringResource(it.label)) }
     val contextDisplays = ContextDisplay.entries.map { DropdownOption(it, stringResource(it.label)) }
+    val changeStyles = ChangesStyle.entries.map { DropdownOption(it, stringResource(it.label)) }
     val compactOffs = stringResource(R.string.chat_compact_suggest_off)
     val compactLimits = COMPACT_LIMITS.map { DropdownOption(it, if (it == 0) compactOffs else TokenText.short(it)) }
 
@@ -61,6 +64,16 @@ fun ChatSettingsScreen(onBack: () -> Unit) {
                         options = contextDisplays,
                         selected = current.chat.contextDisplay,
                         onSelect = { display -> viewModel.updateChat { it.copy(contextDisplay = display) } },
+                        shape = shape,
+                    )
+                }
+                card { shape ->
+                    MenuCard(
+                        icon = MaterialSymbols.Rounded.Description,
+                        title = stringResource(R.string.chat_settings_changes_style),
+                        options = changeStyles,
+                        selected = current.chat.changesStyle,
+                        onSelect = { style -> viewModel.updateChat { it.copy(changesStyle = style) } },
                         shape = shape,
                     )
                 }
@@ -158,6 +171,13 @@ private val ChatHeaderStyle.label: Int
     get() = when (this) {
         ChatHeaderStyle.COMPACT -> R.string.chat_header_compact
         ChatHeaderStyle.CLASSIC -> R.string.chat_header_classic
+    }
+
+@get:StringRes
+private val ChangesStyle.label: Int
+    get() = when (this) {
+        ChangesStyle.COMPACT -> R.string.chat_changes_compact
+        ChangesStyle.BLOCK -> R.string.chat_changes_block
     }
 
 @get:StringRes

@@ -14,6 +14,7 @@ data class ChatSettings(
     val typing: TypingStyle = TypingStyle(),
     val contextWindows: Map<String, Int> = emptyMap(),
     val compactSuggestAt: Int = DEFAULT_COMPACT_SUGGEST,
+    val changesStyle: ChangesStyle = ChangesStyle.COMPACT,
 ) {
     fun contextWindow(selection: ModelSelection): Int? = contextWindows[contextWindowKey(selection)]
 
@@ -37,6 +38,9 @@ enum class ChatHeaderStyle { COMPACT, CLASSIC }
 
 @Serializable
 enum class ContextDisplay { NUMBERS, RING, MENU }
+
+@Serializable
+enum class ChangesStyle { COMPACT, BLOCK }
 
 @Serializable
 enum class TypingMode { FADE, TYPEWRITER, RAW }

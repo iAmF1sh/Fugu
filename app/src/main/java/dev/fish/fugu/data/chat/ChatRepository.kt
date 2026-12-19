@@ -33,6 +33,7 @@ class ChatRepository(
     private val folderDao: FolderDao,
     private val attachments: AttachmentStore,
     private val drafts: ChatDrafts,
+    private val forgetChanges: suspend (String) -> Unit = {},
     private val clock: () -> Long = System::currentTimeMillis,
 ) {
     fun observeSummaries(): Flow<List<ChatSummary>> = chatDao.observeSummaries()
@@ -244,6 +245,7 @@ class ChatRepository(
         val attached = messageDao.all(chatId).flatMap { Attachment.decode(it.attachmentsJson) } + drafts.read(chatId).attachments
         chatDao.delete(chatId)
         drafts.forget(chatId)
+        forgetChanges(chatId)
         releaseUnused(attached)
     }
 

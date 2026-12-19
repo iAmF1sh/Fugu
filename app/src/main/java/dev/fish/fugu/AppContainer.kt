@@ -24,6 +24,10 @@ import dev.fish.fugu.tools.chats.ListChatsTool
 import dev.fish.fugu.tools.chats.ReadChatTool
 import dev.fish.fugu.tools.chats.SearchMessagesTool
 import dev.fish.fugu.data.updates.UpdateChecker
+import dev.fish.fugu.data.changes.ChangeRollback
+import dev.fish.fugu.data.changes.FileHistory
+import dev.fish.fugu.data.changes.FileSnapshots
+import dev.fish.fugu.data.changes.RevisionBlobs
 import dev.fish.fugu.data.chat.ChatRepository
 import dev.fish.fugu.data.db.AppDatabase
 import dev.fish.fugu.data.memory.MemoryStore
@@ -85,6 +89,7 @@ import dev.fish.fugu.skills.SkillInstaller
 import dev.fish.fugu.skills.SkillSearchClient
 import dev.fish.fugu.skills.SkillStore
 import dev.fish.fugu.tools.UseSkillTool
+import dev.fish.fugu.tools.files.EditFileTool
 import dev.fish.fugu.tools.files.ListFilesTool
 import dev.fish.fugu.tools.files.ReadFileTool
 import dev.fish.fugu.tools.files.SendFilesTool
@@ -130,7 +135,6 @@ class AppContainer(context: Context) {
 
     private val database = AppDatabase.build(context)
     val attachments = AttachmentStore(context)
-    val chats = ChatRepository(database.chatDao(), database.messageDao(), database.folderDao(), attachments, ChatDrafts(appContext))
     val searchHistory = SearchHistory(appContext)
     val reminders = ReminderRepository(database.reminderDao(), ReminderAlarms(appContext))
     val memories = MemoryStore(database.memoryDao(), EmbeddingClient(httpClients), settings.settings.map { it.tools.memory })
@@ -157,6 +161,12 @@ class AppContainer(context: Context) {
     val shellAccess = ShellAccess(appContext)
     private val uploads = File(appContext.filesDir, UPLOADS_DIR)
     val deviceFiles = DeviceFiles(shellAccess.workspace, attachments.directory, File(appContext.cacheDir, FILE_STAGING_DIR), uploads)
+
+    private val revisionBlobs = RevisionBlobs(File(appContext.filesDir, REVISIONS_DIR))
+    private val fileSnapshots = FileSnapshots(deviceFiles)
+    val fileHistory = FileHistory(database.revisionDao(), revisionBlobs, fileSnapshots)
+    val changeRollback = ChangeRollback(database.revisionDao(), revisionBlobs, deviceFiles, fileSnapshots)
+    val chats = ChatRepository(database.chatDao(), database.messageDao(), database.folderDao(), attachments, ChatDrafts(appContext), forgetChanges = { fileHistory.forget(it) })
     val library = FileLibrary(
         appContext.contentResolver,
         uploads,
@@ -207,7 +217,8 @@ class AppContainer(context: Context) {
             RunPythonTool(python, shellAccess.workspace, phoneControl),
             ListFilesTool(deviceFiles),
             ReadFileTool(deviceFiles, attachments),
-            WriteFileTool(deviceFiles),
+            WriteFileTool(deviceFiles, fileHistory),
+            EditFileTool(deviceFiles, fileHistory),
             SendFilesTool(deviceFiles, attachments),
             SetReminderTool(reminders),
             ListRemindersTool(reminders),
@@ -280,5 +291,6 @@ class AppContainer(context: Context) {
         const val UPLOADS_DIR = "uploads"
         const val MODEL_CATALOG_DIR = "model-catalog"
         const val SKILLS_DIR = "skills"
+        const val REVISIONS_DIR = "revisions"
     }
 }

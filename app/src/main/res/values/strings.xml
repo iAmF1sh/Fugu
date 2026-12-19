@@ -1211,4 +1211,23 @@
     <string name="chat_revert_files">Files: %1$d</string>
     <string name="chat_revert_empty">No messages yet</string>
     <string name="slash_revert_description">Go back to an earlier message</string>
+    <string name="changes_chip">Files changed: %1$d</string>
+    <string name="changes_title">Review changes</string>
+    <string name="changes_undo_all">Undo all</string>
+    <string name="changes_restore_all">Restore all</string>
+    <string name="changes_undo_file">Undo this file</string>
+    <string name="changes_restore_file">Restore this file</string>
+    <string name="changes_new_file">New</string>
+    <string name="changes_undone">Undone</string>
+    <string name="changes_no_preview">No preview for this file</string>
+    <string name="changes_unchanged_lines">%1$d unchanged lines</string>
+    <string name="changes_more_lines">…and %1$d more lines</string>
+    <string name="changes_conflict_title">Files changed since</string>
+    <string name="changes_conflict_body">%1$d files were edited after the agent\'s changes. Overwrite them?</string>
+    <string name="changes_overwrite">Overwrite</string>
+    <string name="changes_skip">Skip these</string>
+    <string name="changes_not_restored">%1$d files were not restored</string>
+    <string name="chat_settings_changes_style">Changes in replies</string>
+    <string name="chat_changes_compact">Compact line</string>
+    <string name="chat_changes_block">Block below</string>
 </resources>
