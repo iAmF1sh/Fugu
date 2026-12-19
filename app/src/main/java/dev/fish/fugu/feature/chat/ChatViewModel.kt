@@ -176,6 +176,18 @@ class ChatViewModel(
         }
     }
 
+    fun revert(messageId: String, onReverted: (String) -> Unit) {
+        val id = chatId.value ?: return
+        val message = state.value.messages.firstOrNull { it.id == messageId } as? ChatItem.User ?: return
+        viewModelScope.launch {
+            runner.cancelAndWait(id)
+            chats.revertBefore(id, messageId)
+            pending.update { it.copy(items = it.items + message.attachments) }
+            persistDraft()
+            onReverted(message.content)
+        }
+    }
+
     fun compact() {
         val id = chatId.value ?: return
         if (state.value.isStreaming || state.value.isCompacting) return

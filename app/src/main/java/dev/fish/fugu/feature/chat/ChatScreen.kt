@@ -113,6 +113,7 @@ fun ChatScreen(chatId: String?, onBack: () -> Unit, onOpenChat: (String) -> Unit
     var showingContext by rememberSaveable { mutableStateOf(false) }
     var editingId by rememberSaveable { mutableStateOf<String?>(null) }
     var stashedDraft by rememberSaveable { mutableStateOf("") }
+    var reverting by rememberSaveable { mutableStateOf(false) }
     val attachMenu = remember { AttachMenuState() }
     val keyboard = LocalSoftwareKeyboardController.current
     val focusManager = LocalFocusManager.current
@@ -191,6 +192,17 @@ fun ChatScreen(chatId: String?, onBack: () -> Unit, onOpenChat: (String) -> Unit
     }
 
     speechError?.let { SpeechErrorDialog(it, onDismiss = viewModel::consumeSpeechError) }
+
+    if (reverting) {
+        RevertSheet(
+            messages = state.messages.filterIsInstance<ChatItem.User>().asReversed(),
+            onRevert = { id ->
+                reverting = false
+                viewModel.revert(id) { text -> updateInput(text) }
+            },
+            onDismiss = { reverting = false },
+        )
+    }
 
     if (pickingModel) {
         ModelPickerSheet(
@@ -297,11 +309,12 @@ fun ChatScreen(chatId: String?, onBack: () -> Unit, onOpenChat: (String) -> Unit
                                     canSend = state.canSend(input),
                                     onSend = {
                                         val editing = editingId
+                                        val builtin = SlashCommands.builtin(input)
                                         if (editing != null) {
                                             viewModel.edit(editing, input)
                                             finishEdit()
-                                        } else if (SlashCommands.builtin(input) != null) {
-                                            viewModel.compact()
+                                        } else if (builtin != null) {
+                                            if (builtin == SlashCommands.COMPACT) viewModel.compact() else reverting = true
                                             updateInput("")
                                         } else {
                                             sendEntrance.arm()

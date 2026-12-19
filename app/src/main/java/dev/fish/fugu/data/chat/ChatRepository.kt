@@ -165,6 +165,11 @@ class ChatRepository(
         return row
     }
 
+    suspend fun revertBefore(chatId: String, messageId: String) {
+        val message = messageDao.get(messageId)?.takeIf { it.chatId == chatId } ?: return
+        chatDao.rewind(chatId, message.parentId, clock())
+    }
+
     suspend fun reopen(failed: MessageEntity, modelId: String): MessageEntity =
         failed.copy(
             status = MessageStatus.STREAMING,
