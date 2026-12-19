@@ -255,6 +255,7 @@ fun ChatScreen(chatId: String?, onBack: () -> Unit, onOpenChat: (String) -> Unit
                                 onFork = { reply -> viewModel.fork(reply, forkTitle, onOpenChat) },
                                 pinnedIds = state.pinnedIds.toSet(),
                                 onTogglePin = viewModel::togglePin,
+                                onLoadEarlier = viewModel::loadEarlier,
                             )
                         }
                         if (isEmpty || handoff.isActive) {
@@ -279,6 +280,7 @@ fun ChatScreen(chatId: String?, onBack: () -> Unit, onOpenChat: (String) -> Unit
                             PromptPanel(asked, onAnswer = { viewModel.answerPrompt(asked, it) }, modifier = composerModifier)
                         } else {
                             Column(composerModifier) {
+                                state.compactOffer?.let { used -> CompactOffer(used, onCompact = viewModel::compact, onDismiss = viewModel::dismissCompactOffer) }
                                 if (editingId != null) EditBanner(onCancel = finishEdit)
                                 if (state.pinnedIds.isNotEmpty()) {
                                     PinnedBar(
@@ -298,6 +300,9 @@ fun ChatScreen(chatId: String?, onBack: () -> Unit, onOpenChat: (String) -> Unit
                                         if (editing != null) {
                                             viewModel.edit(editing, input)
                                             finishEdit()
+                                        } else if (SlashCommands.builtin(input) != null) {
+                                            viewModel.compact()
+                                            updateInput("")
                                         } else {
                                             sendEntrance.arm()
                                             viewModel.send(input)
@@ -314,7 +319,7 @@ fun ChatScreen(chatId: String?, onBack: () -> Unit, onOpenChat: (String) -> Unit
                                     onPasteImages = viewModel::attach,
                                     dictation = dictation,
                                     focusRequester = composerFocus,
-                                    skills = rememberSlashSkills(),
+                                    skills = rememberSlashCommands(),
                                     onLetterTyped = typingAttention::onLetter,
                                 )
                             }
@@ -363,6 +368,7 @@ fun MessageList(
     onFork: ((ChatItem.Reply) -> Unit)? = null,
     pinnedIds: Set<String> = emptySet(),
     onTogglePin: ((String) -> Unit)? = null,
+    onLoadEarlier: (() -> Unit)? = null,
 ) {
     val handoffTargetId = if (avatarHandoff?.isActive == true) messages.firstOrNull { it is ChatItem.Reply }?.id else null
     val newestId = messages.lastOrNull()?.id
@@ -432,6 +438,8 @@ fun MessageList(
                             }
                         },
                     )
+                    is ChatItem.Compaction -> CompactionDivider(item, placed)
+                    is ChatItem.LoadEarlier -> LoadEarlierRow(onClick = { onLoadEarlier?.invoke() }, modifier = placed)
                     is ChatItem.Reply -> AssistantReply(
                         item,
                         showUsage = showUsage,
@@ -509,6 +517,7 @@ private fun List<ChatItem>.textOf(messageId: String): String =
     firstOrNull { it.id == messageId }?.let { item ->
         when (item) {
             is ChatItem.User -> item.content
+            is ChatItem.Compaction, ChatItem.LoadEarlier -> ""
             is ChatItem.Reply -> item.end?.fullText ?: item.parts.filterIsInstance<ReplyPart.Text>().joinToString(" ") { it.content }
         }
     }.orEmpty().replace('\n', ' ').trim()

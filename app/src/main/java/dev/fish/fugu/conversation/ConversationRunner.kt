@@ -59,6 +59,9 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -87,6 +90,13 @@ class ConversationRunner(
     private val _drafts = MutableStateFlow<Map<String, StreamingDraft>>(emptyMap())
 
     val drafts: StateFlow<Map<String, StreamingDraft>> = _drafts.asStateFlow()
+
+    private val _compacting = MutableStateFlow<Set<String>>(emptySet())
+    private val _compactFailures = MutableSharedFlow<CompactFailure>(extraBufferCapacity = 1)
+
+    val compacting: StateFlow<Set<String>> = _compacting.asStateFlow()
+
+    val compactFailures: SharedFlow<CompactFailure> = _compactFailures.asSharedFlow()
 
     val activity: Flow<Map<String, ChatActivity>> = combine(_drafts, prompts.pending) { drafts, asked ->
         drafts.mapValues { (chatId, draft) ->
@@ -137,6 +147,59 @@ class ConversationRunner(
     }
 
     fun continueReply(chatId: String) = launchReply(chatId, resuming = true)
+
+    fun compact(chatId: String) {
+        val job = scope.launch(start = CoroutineStart.LAZY) { runCompaction(chatId) }
+        if (jobs.putIfAbsent(chatId, job) != null) return job.cancel()
+        job.invokeOnCompletion { jobs.remove(chatId, job) }
+        job.start()
+    }
+
+    private suspend fun runCompaction(chatId: String) {
+        _compacting.update { it + chatId }
+        try {
+            summarize(chatId)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            _compactFailures.tryEmit(CompactFailure(chatId, e.message ?: e.javaClass.simpleName))
+        } finally {
+            _compacting.update { it - chatId }
+        }
+    }
+
+    private suspend fun summarize(chatId: String) {
+        val current = settings.current()
+        val model = resolveModel(chatId, current) ?: throw IllegalStateException(NO_MODEL_SELECTED)
+        val agent = current.agents.forChat(chats.chat(chatId)?.agentId)
+        val toolSettings = agent.tools(current.tools)
+        tools.awaitReady()
+        val info = catalog.infoLoaded(model.provider.id, model.modelId)
+        val history = Compaction.effective(chats.history(chatId))
+        check(history.any { it.role == MessageRole.USER || it.role == MessageRole.ASSISTANT }) { "Nothing to compact yet" }
+        val turns = buildTurns(agent, toolSettings, history, continuing = "") + ChatTurn(ChatTurn.Role.USER, Compaction.INSTRUCTION)
+        val options = CompletionOptions(
+            reasoningEffort = null,
+            reasoningControl = info.traits.reasoningControl,
+            output = info.traits.output,
+            explicitCaching = info.family == ModelFamily.CLAUDE,
+        )
+        val summary = StringBuilder()
+        var usage: TokenUsage? = null
+        streamResilient(model, turns, toolSpecsFor(info, toolSettings), options).collect { event ->
+            when (event) {
+                is CompletionEvent.ContentDelta -> summary.append(event.text)
+                is CompletionEvent.Usage -> usage = event.usage.pricedWith(info.pricing)
+                else -> Unit
+            }
+        }
+        val text = summary.toString().trim()
+        check(text.isNotEmpty()) { "The model returned an empty summary" }
+        chats.appendCompaction(chatId, model.modelId, text, usage ?: estimatedUsage(turns, text))
+    }
+
+    private fun estimatedUsage(turns: List<ChatTurn>, summary: String) =
+        TokenUsage(turns.sumOf { it.content.length } / CHARS_PER_TOKEN, summary.length / CHARS_PER_TOKEN)
 
     fun cancel(chatId: String) {
         jobs.remove(chatId)?.cancel()
@@ -278,7 +341,8 @@ class ConversationRunner(
         return approvals.request(chatId, call)
     }
 
-    private suspend fun buildTurns(agent: AgentProfile, toolSettings: ToolSettings, history: List<MessageEntity>, continuing: String): List<ChatTurn> {
+    private suspend fun buildTurns(agent: AgentProfile, toolSettings: ToolSettings, fullHistory: List<MessageEntity>, continuing: String): List<ChatTurn> {
+        val history = Compaction.effective(fullHistory)
         val contents = mutableMapOf<String, AttachmentContent>()
         history.flatMap { Attachment.decode(it.attachmentsJson) }.forEach { attachment ->
             attachments.contentFor(attachment)?.let { contents[attachment.id] = it }
@@ -356,6 +420,7 @@ class ConversationRunner(
 
     private companion object {
         const val TITLE_MAX_CHARS = 48
+        const val CHARS_PER_TOKEN = 4
         const val NO_MODEL_SELECTED = "No model selected. Add a provider in settings."
         const val LOCKED_REFUSAL = "The phone is locked and the user did not confirm it, so this tool did not run. Do not retry it; tell the user to unlock the phone or confirm when asked, then try again."
         val WHITESPACE = Regex("""\s+""")
@@ -370,6 +435,8 @@ private val ToolOutcome.messageStatus: MessageStatus
     }
 
 enum class ChatActivity { WORKING, NEEDS_INPUT }
+
+class CompactFailure(val chatId: String, val reason: String)
 
 data class StreamingDraft(
     val messageId: String,

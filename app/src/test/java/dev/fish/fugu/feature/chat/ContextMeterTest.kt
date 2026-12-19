@@ -34,6 +34,19 @@ class ContextMeterTest {
     }
 
     @Test
+    fun `a compaction hides the earlier rounds and reports its own summary size`() {
+        val messages = listOf(
+            row(MessageRole.ASSISTANT, prompt = 90_000, completion = 2_000),
+            row(MessageRole.COMPACTION, completion = 4_000),
+            row(MessageRole.USER),
+            row(MessageRole.ASSISTANT, prompt = 5_000, completion = 200),
+        )
+
+        assertEquals(5_200, ContextMeter.usedBy(messages))
+        assertEquals(4_000, ContextMeter.usedBy(messages.take(3)))
+    }
+
+    @Test
     fun `nothing is known before the first reply finished`() {
         assertNull(ContextMeter.usedBy(listOf(row(MessageRole.USER))))
     }

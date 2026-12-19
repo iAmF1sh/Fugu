@@ -15,6 +15,7 @@ import dev.fish.fugu.data.db.MessageStatus
 import dev.fish.fugu.data.db.UsageRow
 import dev.fish.fugu.data.db.TitleSource
 import dev.fish.fugu.data.settings.ModelSelection
+import dev.fish.fugu.llm.TokenUsage
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -147,6 +148,21 @@ class ChatRepository(
             throw e
         }
         return imported.map { it.chat.id }
+    }
+
+    suspend fun appendCompaction(chatId: String, modelId: String, summary: String, usage: TokenUsage): MessageEntity {
+        val now = clock()
+        val row = append(
+            newMessage(chatId, MessageRole.COMPACTION, summary, MessageStatus.COMPLETE, modelId).copy(
+                finishedAt = now,
+                promptTokens = usage.promptTokens,
+                completionTokens = usage.completionTokens,
+                cachedTokens = usage.cachedTokens.takeIf { it > 0 },
+                costUsd = usage.costUsd,
+            ),
+        )
+        chatDao.touch(chatId, now)
+        return row
     }
 
     suspend fun reopen(failed: MessageEntity, modelId: String): MessageEntity =

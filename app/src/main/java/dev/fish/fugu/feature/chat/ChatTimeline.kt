@@ -52,6 +52,12 @@ sealed interface ChatItem {
         val versions: MessageVersions? = null,
     ) : ChatItem
 
+    data class Compaction(override val id: String, val before: Int?, val after: Int?) : ChatItem
+
+    data object LoadEarlier : ChatItem {
+        override val id = "load-earlier"
+    }
+
     data class Reply(
         override val id: String,
         val parts: List<ReplyPart>,
@@ -99,6 +105,7 @@ data class ReplyEnd(
 
 object ChatTimeline {
     private const val MAX_SOURCES = 8
+    private const val PAGE_TURNS = 20
     private val json = Json { ignoreUnknownKeys = true }
 
     fun itemFor(messageId: String, messages: List<MessageEntity>, items: List<ChatItem>): String? {
@@ -109,7 +116,7 @@ object ChatTimeline {
 
     fun build(messages: List<MessageEntity>, draft: StreamingDraft?, versions: Map<String, MessageVersions> = emptyMap()): List<ChatItem> {
         val results = messages.filter { it.role == MessageRole.TOOL }.associateBy { it.toolCallId }
-        val visible = messages.filter { it.role == MessageRole.USER || it.role == MessageRole.ASSISTANT }
+        val visible = messages.filter { it.role == MessageRole.USER || it.role == MessageRole.ASSISTANT || it.role == MessageRole.COMPACTION }
         val items = mutableListOf<ChatItem>()
         val pendingRounds = mutableListOf<MessageEntity>()
 
@@ -122,6 +129,9 @@ object ChatTimeline {
         for (row in visible) {
             if (row.role == MessageRole.ASSISTANT) {
                 pendingRounds += row
+            } else if (row.role == MessageRole.COMPACTION) {
+                flushReply(isLatest = false)
+                items += ChatItem.Compaction(row.id, row.promptTokens, row.completionTokens)
             } else {
                 flushReply(isLatest = false)
                 items += ChatItem.User(row.id, row.content, Attachment.decode(row.attachmentsJson), versions[row.id])
@@ -129,6 +139,17 @@ object ChatTimeline {
         }
         flushReply(isLatest = true)
         return items
+    }
+
+    fun paginate(items: List<ChatItem>, revealedPages: Int, focusId: String? = null): List<ChatItem> {
+        val marker = items.indexOfLast { it is ChatItem.Compaction }
+        if (marker <= 0) return items
+        var start = marker
+        repeat(revealedPages * PAGE_TURNS) {
+            if (start > 0) start = items.subList(0, start).indexOfLast { it is ChatItem.User }.coerceAtLeast(0)
+        }
+        if (focusId != null && items.indexOfFirst { it.id == focusId } in 0 until start) start = 0
+        return if (start == 0) items else listOf(ChatItem.LoadEarlier) + items.drop(start)
     }
 
     private fun reply(rounds: List<MessageEntity>, results: Map<String?, MessageEntity>, draft: StreamingDraft?, isLatest: Boolean): ChatItem.Reply {

@@ -13,6 +13,7 @@ import com.composables.icons.materialsymbols.MaterialSymbols
 import com.composables.icons.materialsymbols.rounded.Attach_file
 import com.composables.icons.materialsymbols.rounded.Auto_awesome
 import com.composables.icons.materialsymbols.rounded.Autorenew
+import com.composables.icons.materialsymbols.rounded.Compress
 import com.composables.icons.materialsymbols.rounded.Data_usage
 import com.composables.icons.materialsymbols.rounded.Numbers
 import com.composables.icons.materialsymbols.rounded.Pie_chart
@@ -21,6 +22,7 @@ import dev.fish.fugu.R
 import dev.fish.fugu.data.settings.AttachMenuStyle
 import dev.fish.fugu.data.settings.ChatHeaderStyle
 import dev.fish.fugu.data.settings.ContextDisplay
+import dev.fish.fugu.feature.chat.TokenText
 import dev.fish.fugu.ui.components.DropdownOption
 import dev.fish.fugu.ui.components.SectionHeader
 import dev.fish.fugu.ui.components.SettingsScaffold
@@ -33,6 +35,8 @@ fun ChatSettingsScreen(onBack: () -> Unit) {
     val attachMenus = attachMenuOptions()
     val headerStyles = ChatHeaderStyle.entries.map { DropdownOption(it, stringResource(it.label)) }
     val contextDisplays = ContextDisplay.entries.map { DropdownOption(it, stringResource(it.label)) }
+    val compactOffs = stringResource(R.string.chat_compact_suggest_off)
+    val compactLimits = COMPACT_LIMITS.map { DropdownOption(it, if (it == 0) compactOffs else TokenText.short(it)) }
 
     SettingsScaffold(stringResource(R.string.settings_chat), onBack) { padding ->
         val current = settings ?: return@SettingsScaffold
@@ -57,6 +61,16 @@ fun ChatSettingsScreen(onBack: () -> Unit) {
                         options = contextDisplays,
                         selected = current.chat.contextDisplay,
                         onSelect = { display -> viewModel.updateChat { it.copy(contextDisplay = display) } },
+                        shape = shape,
+                    )
+                }
+                card { shape ->
+                    MenuCard(
+                        icon = MaterialSymbols.Rounded.Compress,
+                        title = stringResource(R.string.chat_settings_compact_suggest),
+                        options = compactLimits,
+                        selected = current.chat.compactSuggestAt,
+                        onSelect = { limit -> viewModel.updateChat { it.copy(compactSuggestAt = limit) } },
                         shape = shape,
                     )
                 }
@@ -125,6 +139,8 @@ fun ChatSettingsScreen(onBack: () -> Unit) {
         }
     }
 }
+
+private val COMPACT_LIMITS = listOf(0, 50_000, 100_000, 200_000, 400_000)
 
 @Composable
 private fun attachMenuOptions(): List<DropdownOption<AttachMenuStyle>> =
