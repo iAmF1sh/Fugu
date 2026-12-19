@@ -51,6 +51,7 @@ import dev.fish.fugu.tools.chats.SearchMessagesTool
 import dev.fish.fugu.tools.files.ListFilesTool
 import dev.fish.fugu.tools.files.ReadFileTool
 import dev.fish.fugu.tools.files.SendFilesTool
+import dev.fish.fugu.tools.files.EditFileTool
 import dev.fish.fugu.tools.files.WriteFileTool
 import dev.fish.fugu.tools.memory.MemoryDeleteTool
 import dev.fish.fugu.tools.memory.MemorySaveTool
@@ -124,6 +125,7 @@ object ToolCatalog {
         ListFilesTool.NAME to known(ToolCategory.FILES, MaterialSymbols.Rounded.Folder_open, R.string.tools_list_files_title, R.string.tools_list_files_summary),
         ReadFileTool.NAME to known(ToolCategory.FILES, MaterialSymbols.Rounded.Description, R.string.tools_read_file_title, R.string.tools_read_file_summary),
         WriteFileTool.NAME to known(ToolCategory.FILES, MaterialSymbols.Rounded.Edit_document, R.string.tools_write_file_title, R.string.tools_write_file_summary),
+        EditFileTool.NAME to known(ToolCategory.FILES, MaterialSymbols.Rounded.Edit_note, R.string.tools_edit_file_title, R.string.tools_edit_file_summary),
         SendFilesTool.NAME to known(ToolCategory.FILES, MaterialSymbols.Rounded.Perm_media, R.string.tools_send_files_title, R.string.tools_send_files_summary),
         SetReminderTool.NAME to known(ToolCategory.TIME, MaterialSymbols.Rounded.Notification_add, R.string.tools_set_reminder_title, R.string.tools_set_reminder_summary),
         ListRemindersTool.NAME to known(ToolCategory.TIME, MaterialSymbols.Rounded.Event_upcoming, R.string.tools_list_reminders_title, R.string.tools_list_reminders_summary),

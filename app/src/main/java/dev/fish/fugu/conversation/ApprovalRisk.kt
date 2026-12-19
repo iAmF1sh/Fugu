@@ -5,6 +5,7 @@ import dev.fish.fugu.tools.chats.ExportChatTool
 import dev.fish.fugu.tools.chats.ListChatsTool
 import dev.fish.fugu.tools.chats.ReadChatTool
 import dev.fish.fugu.tools.chats.SearchMessagesTool
+import dev.fish.fugu.tools.files.EditFileTool
 import dev.fish.fugu.tools.files.ListFilesTool
 import dev.fish.fugu.tools.files.ReadFileTool
 import dev.fish.fugu.tools.files.SendFilesTool
@@ -24,6 +25,7 @@ object ApprovalRisk {
         RunCommandTool.NAME,
         RunPythonTool.NAME,
         WriteFileTool.NAME,
+        EditFileTool.NAME,
         PhoneScreenTool.NAME,
         PhoneScreenshotTool.NAME,
         PhoneActionTool.NAME,

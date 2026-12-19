@@ -1234,4 +1234,6 @@
     <string name="chat_settings_changes_style">Изменения в ответах</string>
     <string name="chat_changes_compact">Компактная строка</string>
     <string name="chat_changes_block">Блоком ниже</string>
+    <string name="tools_edit_file_title">Правка файлов</string>
+    <string name="tools_edit_file_summary">Меняет часть текстового файла</string>
 </resources>

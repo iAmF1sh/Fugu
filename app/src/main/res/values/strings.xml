@@ -1230,4 +1230,6 @@
     <string name="chat_settings_changes_style">Changes in replies</string>
     <string name="chat_changes_compact">Compact line</string>
     <string name="chat_changes_block">Block below</string>
+    <string name="tools_edit_file_title">Editing files</string>
+    <string name="tools_edit_file_summary">Changes part of a text file</string>
 </resources>
