@@ -49,6 +49,7 @@ import com.composables.icons.materialsymbols.rounded.Refresh
 import com.composables.icons.materialsymbols.rounded.Tune
 import com.composables.icons.materialsymbols.rounded.Visibility
 import dev.fish.fugu.R
+import dev.fish.fugu.ui.components.spinWhile
 import dev.fish.fugu.data.settings.ModelSelection
 import dev.fish.fugu.llm.models.ModelVendor
 import dev.fish.fugu.ui.components.SearchField
@@ -131,10 +132,8 @@ private fun ColumnScope.ModelTab(
         FilledTonalIconToggleButton(checked = filtersOpen || filtersActive, onCheckedChange = { filtersOpen = !filtersOpen }) {
             Icon(MaterialSymbols.Rounded.Tune, contentDescription = stringResource(R.string.model_filters))
         }
-        if (state.isRefreshing) {
-            LoadingIndicator(Modifier.size(48.dp))
-        } else {
-            IconButton(onClick = viewModel::refresh) { Icon(MaterialSymbols.Rounded.Refresh, contentDescription = stringResource(R.string.model_refresh)) }
+        IconButton(onClick = viewModel::refresh, enabled = !state.isRefreshing) {
+            Icon(MaterialSymbols.Rounded.Refresh, contentDescription = stringResource(R.string.model_refresh), modifier = Modifier.spinWhile(state.isRefreshing))
         }
     }
     AnimatedVisibility(filtersOpen || filtersActive) {
@@ -181,12 +180,12 @@ internal fun PickerHeader(label: String, isRefreshing: Boolean, onRefresh: (() -
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.weight(1f),
         )
-        if (isRefreshing) {
-            LoadingIndicator(Modifier.size(40.dp))
-        } else if (onRefresh != null) {
-            IconButton(onClick = onRefresh, shapes = IconButtonDefaults.shapes()) {
-                Icon(MaterialSymbols.Rounded.Refresh, contentDescription = stringResource(R.string.model_refresh))
+        if (onRefresh != null) {
+            IconButton(onClick = onRefresh, enabled = !isRefreshing, shapes = IconButtonDefaults.shapes()) {
+                Icon(MaterialSymbols.Rounded.Refresh, contentDescription = stringResource(R.string.model_refresh), modifier = Modifier.spinWhile(isRefreshing))
             }
+        } else if (isRefreshing) {
+            LoadingIndicator(Modifier.size(40.dp))
         }
     }
 }

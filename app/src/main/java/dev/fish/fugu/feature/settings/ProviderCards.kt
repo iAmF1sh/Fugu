@@ -11,7 +11,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SuggestionChip
 import androidx.compose.material3.Text
@@ -35,6 +34,7 @@ import com.composables.icons.materialsymbols.rounded.Network_check
 import com.composables.icons.materialsymbols.rounded.Open_in_new
 import com.composables.icons.materialsymbols.rounded.Sync
 import dev.fish.fugu.R
+import dev.fish.fugu.ui.components.spinWhile
 import dev.fish.fugu.data.settings.ApiFormat
 import dev.fish.fugu.data.settings.HeaderEntry
 import dev.fish.fugu.data.settings.ProviderKey
@@ -181,11 +181,7 @@ internal fun TestCard(
         shape = shape,
         onClick = onTest.takeIf { enabled && !running },
         trailing = {
-            if (running) {
-                LoadingIndicator(Modifier.size(TEST_INDICATOR_SIZE))
-            } else {
-                Icon(MaterialSymbols.Rounded.Sync, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
+            Icon(MaterialSymbols.Rounded.Sync, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.spinWhile(running))
         },
     )
 }
@@ -202,7 +198,6 @@ internal fun LinkCard(icon: ImageVector, title: String, summary: String, onClick
     )
 }
 
-private val TEST_INDICATOR_SIZE = 32.dp
 private val HINT_ICON_SIZE = 18.dp
 private val HINT_GAP = 8.dp
 private val HINT_PADDING = 4.dp

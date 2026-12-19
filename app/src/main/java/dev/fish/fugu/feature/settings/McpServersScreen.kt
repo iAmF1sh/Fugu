@@ -42,6 +42,7 @@ import com.composables.icons.materialsymbols.rounded.Hub
 import com.composables.icons.materialsymbols.rounded.Sync
 import dev.fish.fugu.App
 import dev.fish.fugu.R
+import dev.fish.fugu.ui.components.spinWhile
 import dev.fish.fugu.data.settings.McpServer
 import dev.fish.fugu.data.settings.ToolPermission
 import dev.fish.fugu.data.settings.ToolSettings
@@ -65,6 +66,7 @@ fun McpServersScreen(onBack: () -> Unit, onEditServer: (serverId: String?) -> Un
     val toolbox = (LocalContext.current.applicationContext as App).container.mcp
     val settings by viewModel.settings.collectAsStateWithLifecycle()
     val states by toolbox.states.collectAsStateWithLifecycle()
+    val reconnecting = states.values.any { it is McpServerState.Loading }
     val collapsed = rememberSectionFolds()
     val modes = rememberToolModes()
 
@@ -73,7 +75,7 @@ fun McpServersScreen(onBack: () -> Unit, onEditServer: (serverId: String?) -> Un
         onBack = onBack,
         actions = {
             IconButton(onClick = { settings?.tools?.mcpServers?.forEach { toolbox.reload(it.id) } }, shapes = IconButtonDefaults.shapes()) {
-                Icon(MaterialSymbols.Rounded.Sync, contentDescription = stringResource(R.string.mcp_reconnect))
+                Icon(MaterialSymbols.Rounded.Sync, contentDescription = stringResource(R.string.mcp_reconnect), modifier = Modifier.spinWhile(reconnecting))
             }
         },
     ) { padding ->

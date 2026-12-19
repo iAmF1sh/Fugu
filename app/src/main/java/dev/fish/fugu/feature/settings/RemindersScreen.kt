@@ -1,6 +1,7 @@
 package dev.fish.fugu.feature.settings
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -17,8 +18,10 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
@@ -26,6 +29,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import com.composables.icons.materialsymbols.MaterialSymbols
 import com.composables.icons.materialsymbols.rounded.Delete
+import com.composables.icons.materialsymbols.rounded.Notifications
 import com.composables.icons.materialsymbols.rounded.Notifications_active
 import dev.fish.fugu.R
 import dev.fish.fugu.data.db.ReminderEntity
@@ -72,7 +76,7 @@ fun RemindersScreen(onBack: () -> Unit) {
         ) {
             item { Hint(stringResource(R.string.reminders_hint)) }
             if (!viewModel.canNotify) item { Hint(stringResource(R.string.reminders_notifications_off), isWarning = true) }
-            if (list.isEmpty()) item { Hint(stringResource(R.string.reminders_empty)) }
+            if (list.isEmpty()) item { EmptyReminders() }
             itemsIndexed(list, key = { _, reminder -> reminder.id }) { index, reminder ->
                 ReminderRow(reminder, index, list.size, onCancel = { viewModel.cancel(reminder.id) })
             }
@@ -94,6 +98,18 @@ private fun ReminderRow(reminder: ReminderEntity, index: Int, count: Int, onCanc
             }
         },
     ) { Text(reminder.text, maxLines = 3, overflow = TextOverflow.Ellipsis) }
+}
+
+@Composable
+private fun EmptyReminders() {
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+        modifier = Modifier.fillMaxWidth().padding(vertical = 96.dp, horizontal = 24.dp),
+    ) {
+        ShapeBadge(MaterialSymbols.Rounded.Notifications, size = 72.dp)
+        Text(stringResource(R.string.reminders_empty), style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
+    }
 }
 
 @Composable
