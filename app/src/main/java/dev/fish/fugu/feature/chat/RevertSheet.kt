@@ -10,14 +10,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -38,8 +36,6 @@ fun RevertSheet(
     onDismiss: () -> Unit,
 ) {
     var selected by rememberSaveable { mutableStateOf<String?>(null) }
-    val listState = rememberLazyListState()
-    LaunchedEffect(messages) { selected = messages.lastOrNull()?.id }
     AppBottomSheet(onDismissRequest = onDismiss) {
         Column(Modifier.fillMaxHeight(SHEET_HEIGHT)) {
             Text(
@@ -56,7 +52,6 @@ fun RevertSheet(
                 )
             }
             LazyColumn(
-                state = listState,
                 modifier = Modifier.weight(1f),
                 contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
