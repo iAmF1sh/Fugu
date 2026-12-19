@@ -13,6 +13,7 @@ data class ChatSettings(
     val contextDisplay: ContextDisplay = ContextDisplay.NUMBERS,
     val typing: TypingStyle = TypingStyle(),
     val contextWindows: Map<String, Int> = emptyMap(),
+    val compactSuggestAt: Int = DEFAULT_COMPACT_SUGGEST,
 ) {
     fun contextWindow(selection: ModelSelection): Int? = contextWindows[contextWindowKey(selection)]
 
@@ -22,6 +23,10 @@ data class ChatSettings(
     }
 
     private fun contextWindowKey(selection: ModelSelection) = "${selection.providerId}:${selection.modelId}"
+
+    companion object {
+        const val DEFAULT_COMPACT_SUGGEST = 100_000
+    }
 }
 
 @Serializable

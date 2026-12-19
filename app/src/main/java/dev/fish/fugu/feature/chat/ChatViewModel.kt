@@ -81,6 +81,9 @@ data class ChatUiState(
     val isImporting: Boolean = false,
     val look: ChatLook = ChatLook.Default,
     val focusItemId: String? = null,
+    val compactSuggestAt: Int = 0,
+    val isCompacting: Boolean = false,
+    val compactOffer: Int? = null,
 ) {
     val isStarted: Boolean get() = chatId != null
 
@@ -115,6 +118,8 @@ class ChatViewModel(
     private val pending = MutableStateFlow(PendingAttachments(items = restoredAttachments(initialChatId)))
     private var draftText = chats.draft(initialChatId).text
     private val pendingSelection = MutableStateFlow<ModelSelection?>(null)
+    private val earlierPages = MutableStateFlow(0)
+    private val offerDismissed = MutableStateFlow(false)
     private val pendingAgentId = MutableStateFlow<String?>(null)
 
     val errors: StateFlow<UiText?> = _errors.asStateFlow()
@@ -150,6 +155,12 @@ class ChatViewModel(
                 }
             }
         }
+        .combine(runner.compacting) { state, busy -> state.copy(isCompacting = state.chatId in busy) }
+        .combine(earlierPages) { state, pages ->
+            val shown = ChatTimeline.paginate(state.messages, pages, state.focusItemId)
+            state.copy(messages = if (state.isCompacting) shown + ChatItem.Compaction(COMPACTING_ID, null, null) else shown)
+        }
+        .combine(offerDismissed) { state, dismissed -> state.withOffer(dismissed) }
         .combine(pending) { state, attached -> state.copy(pendingAttachments = attached.items, isImporting = attached.importing > 0) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), ChatUiState(chatId = initialChatId))
 
@@ -160,7 +171,28 @@ class ChatViewModel(
         viewModelScope.launch {
             speaker.failures.collect { _speechError.value = it }
         }
+        viewModelScope.launch {
+            runner.compactFailures.collect { if (it.chatId == chatId.value) _errors.value = UiText.Resource(R.string.chat_compact_failed, listOf(it.reason)) }
+        }
     }
+
+    fun compact() {
+        val id = chatId.value ?: return
+        if (state.value.isStreaming || state.value.isCompacting) return
+        runner.compact(id)
+    }
+
+    fun dismissCompactOffer() {
+        offerDismissed.value = true
+    }
+
+    fun loadEarlier() = earlierPages.update { it + 1 }
+
+    private fun ChatUiState.withOffer(dismissed: Boolean) = copy(
+        compactOffer = contextTokens?.takeIf { used ->
+            isStarted && !dismissed && !isStreaming && !isCompacting && compactSuggestAt > 0 && used >= compactSuggestAt
+        },
+    )
 
     fun noteDictation() {
         inputFromVoice = true
@@ -266,6 +298,7 @@ class ChatViewModel(
         header = chat.header,
         contextDisplay = chat.contextDisplay,
         typing = chat.typing,
+        compactSuggestAt = chat.compactSuggestAt,
     )
 
     private suspend fun ChatUiState.withSelection(selection: ModelSelection?, chat: ChatSettings): ChatUiState {
@@ -412,5 +445,6 @@ class ChatViewModel(
     private companion object {
         const val STOP_TIMEOUT_MS = 5_000L
         const val SCREENSHOT_NAME = "screenshot.jpg"
+        const val COMPACTING_ID = "compacting"
     }
 }

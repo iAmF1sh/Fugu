@@ -1201,4 +1201,12 @@
     <string name="backup_saved">Сохранено</string>
     <string name="backup_imported">Импортировано</string>
     <string name="backup_failed">Не вышло: %1$s</string>
+    <string name="chat_compact_chip">Сжать</string>
+    <string name="chat_compacted">Контекст сжат: %1$s → %2$s токенов</string>
+    <string name="chat_compacting">Сжимаю контекст…</string>
+    <string name="chat_load_earlier">Загрузить ранее</string>
+    <string name="chat_compact_failed">Не удалось сжать: %1$s</string>
+    <string name="slash_compact_description">Сжать чат, чтобы освободить контекст</string>
+    <string name="chat_settings_compact_suggest">Предлагать сжатие от</string>
+    <string name="chat_compact_suggest_off">Выкл.</string>
 </resources>

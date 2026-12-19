@@ -84,7 +84,6 @@ import com.composables.icons.materialsymbols.rounded.Mic
 import com.composables.icons.materialsymbols.roundedfilled.Stop
 import dev.fish.fugu.R
 import dev.fish.fugu.data.attachments.Attachment
-import dev.fish.fugu.skills.Skill
 import dev.fish.fugu.ui.haptics.clickHaptics
 import dev.fish.fugu.ui.haptics.rememberHaptics
 import dev.fish.fugu.voice.DictationState
@@ -115,7 +114,7 @@ fun ChatInput(
     focusRequester: FocusRequester = remember { FocusRequester() },
     onLetterTyped: (Offset) -> Unit = {},
     steerable: Boolean = false,
-    skills: List<Skill> = emptyList(),
+    skills: List<SlashEntry> = emptyList(),
 ) {
     val haptics = rememberHaptics()
     val slashMatches = SlashCommands.matches(text, skills)

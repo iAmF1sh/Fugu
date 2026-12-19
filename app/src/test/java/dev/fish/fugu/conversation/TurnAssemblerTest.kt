@@ -187,4 +187,10 @@ class TurnAssemblerTest {
         )
         assertEquals(ChatTurn.Role.TOOL, turns.last().role)
     }
+
+    @Test
+    fun `a compaction row never reaches the wire as a system message`() {
+        val turns = assemble(listOf(row(MessageRole.COMPACTION, "summary"), row(MessageRole.USER, "next")))
+        assertEquals(listOf(ChatTurn.Role.SYSTEM, ChatTurn.Role.USER), turns.map { it.role })
+    }
 }

@@ -42,6 +42,28 @@ class ChatTimelineTest {
     )
 
     @Test
+    fun `a compaction becomes a divider and old turns wait behind load earlier`() {
+        val simple = listOf(row(MessageRole.USER, "old"), row(MessageRole.ASSISTANT, "old answer"), row(MessageRole.COMPACTION, "summary"))
+        val withCompaction = ChatTimeline.build(simple, draft = null)
+
+        assertEquals(3, withCompaction.size)
+        assertTrue(withCompaction[2] is ChatItem.Compaction)
+        assertEquals(listOf(ChatItem.LoadEarlier) + withCompaction.drop(2), ChatTimeline.paginate(withCompaction, revealedPages = 0))
+
+        val rounds = 25
+        val messages = (1..rounds).flatMap { listOf(row(MessageRole.USER, "q$it"), row(MessageRole.ASSISTANT, "a$it")) } +
+            row(MessageRole.COMPACTION, "summary") +
+            (1..rounds).flatMap { listOf(row(MessageRole.USER, "n$it"), row(MessageRole.ASSISTANT, "b$it")) }
+        val items = ChatTimeline.build(messages, draft = null)
+        assertEquals(rounds * 4 + 1, items.size)
+
+        val collapsed = ChatTimeline.paginate(items, revealedPages = 0)
+        assertTrue(collapsed.first() is ChatItem.LoadEarlier)
+        assertEquals(items.drop(rounds * 2), collapsed.drop(1))
+        assertEquals(items, ChatTimeline.paginate(items, revealedPages = 10))
+    }
+
+    @Test
     fun `a multi-round reply is one item ending with sources and suggestions, with show_ui hidden`() {
         val messages = listOf(
             row(MessageRole.USER, "найди"),

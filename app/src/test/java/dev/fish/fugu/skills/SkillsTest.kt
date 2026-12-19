@@ -104,6 +104,7 @@ class SkillsTest {
     @Test
     fun `slash suggestions follow what is typed`() {
         val skills = listOf(Skill("pdf", "d", true), Skill("plan", "d", true), Skill("docx", "d", true))
+            .map { dev.fish.fugu.feature.chat.SlashEntry(it.name, it.description) }
         assertEquals(listOf("pdf", "plan"), dev.fish.fugu.feature.chat.SlashCommands.matches("/p", skills).map { it.name })
         assertEquals(3, dev.fish.fugu.feature.chat.SlashCommands.matches("/", skills).size)
         assertTrue(dev.fish.fugu.feature.chat.SlashCommands.matches("/pdf now", skills).isEmpty())

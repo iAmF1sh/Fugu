@@ -51,7 +51,7 @@ data class FolderEntity(
 )
 
 @Serializable
-enum class MessageRole { SYSTEM, USER, ASSISTANT, TOOL }
+enum class MessageRole { SYSTEM, USER, ASSISTANT, TOOL, COMPACTION }
 
 @Serializable
 enum class MessageStatus { COMPLETE, STREAMING, ERROR, CANCELLED }

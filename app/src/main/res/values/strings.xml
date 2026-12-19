@@ -1197,4 +1197,12 @@
     <string name="backup_saved">Saved</string>
     <string name="backup_imported">Imported</string>
     <string name="backup_failed">Failed: %1$s</string>
+    <string name="chat_compact_chip">Compact</string>
+    <string name="chat_compacted">Context compacted %1$s → %2$s tokens</string>
+    <string name="chat_compacting">Compacting context…</string>
+    <string name="chat_load_earlier">Load earlier turns</string>
+    <string name="chat_compact_failed">Couldn\'t compact: %1$s</string>
+    <string name="slash_compact_description">Summarize the chat to free up context</string>
+    <string name="chat_settings_compact_suggest">Suggest compacting at</string>
+    <string name="chat_compact_suggest_off">Off</string>
 </resources>
