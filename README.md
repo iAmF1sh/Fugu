@@ -1,5 +1,5 @@
 <h1 align="center">
-  <img src="docs/header.svg" alt="Fugu" width="563">
+  <img src="docs/header.svg" alt="Fugu" width="323">
 </h1>
 
 <p align="center">
