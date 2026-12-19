@@ -18,6 +18,7 @@ import com.composables.icons.materialsymbols.rounded.Neurology
 import com.composables.icons.materialsymbols.rounded.Notification_settings
 import com.composables.icons.materialsymbols.rounded.Notifications_active
 import com.composables.icons.materialsymbols.rounded.Palette
+import com.composables.icons.materialsymbols.rounded.Settings_backup_restore
 import com.composables.icons.materialsymbols.rounded.Shield_person
 import com.composables.icons.materialsymbols.rounded.Touch_app
 import com.composables.icons.materialsymbols.rounded.Tune
@@ -55,6 +56,7 @@ enum class SettingsPage(
     NOTIFICATIONS(MaterialSymbols.Rounded.Notification_settings, R.string.settings_notifications, SettingsSection.SYSTEM),
     REMINDERS(MaterialSymbols.Rounded.Notifications_active, R.string.settings_reminders, SettingsSection.SYSTEM),
     NETWORK(MaterialSymbols.Rounded.Dns, R.string.settings_network, SettingsSection.APP),
+    BACKUP(MaterialSymbols.Rounded.Settings_backup_restore, R.string.settings_backup, SettingsSection.APP),
     ABOUT(MaterialSymbols.Rounded.Info, R.string.settings_about, SettingsSection.APP),
     ;
 

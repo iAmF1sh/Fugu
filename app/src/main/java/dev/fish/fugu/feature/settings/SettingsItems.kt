@@ -83,6 +83,9 @@ val SETTINGS_ITEMS: List<SettingsItem> = listOf(
     SettingsItem(SettingsPage.NETWORK, R.string.network_doh_title),
     SettingsItem(SettingsPage.NETWORK, R.string.network_doh_server, R.string.network_doh_title),
 
+    SettingsItem(SettingsPage.BACKUP, R.string.backup_export),
+    SettingsItem(SettingsPage.BACKUP, R.string.backup_import),
+
     SettingsItem(SettingsPage.ABOUT, R.string.about_check_updates),
     SettingsItem(SettingsPage.ABOUT, R.string.about_source),
     SettingsItem(SettingsPage.ABOUT, R.string.about_license),
