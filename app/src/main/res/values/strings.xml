@@ -368,6 +368,9 @@
     <string name="access_shell_hint">Where the assistant runs shell commands.</string>
     <string name="access_mode_sandbox">App sandbox</string>
     <string name="access_mode_sandbox_summary">Built-in shell, only the app\'s own files</string>
+    <string name="access_mode_linux">Linux</string>
+    <string name="access_mode_linux_summary">Alpine Linux in the app: apk packages, git, python, node</string>
+    <string name="access_linux_failed">Linux setup failed: %1$s</string>
     <string name="access_mode_termux">Termux</string>
     <string name="access_mode_termux_summary">Bash with Termux packages</string>
     <string name="access_mode_shizuku">Shizuku</string>
