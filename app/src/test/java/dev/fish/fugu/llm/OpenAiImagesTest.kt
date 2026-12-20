@@ -87,8 +87,8 @@ class OpenAiImagesTest {
         assertTrue(raw.contains("repaint it"))
         assertTrue(raw.contains("gpt-image-1"))
         assertTrue(raw.contains("name=\"image[]\"; filename=\"image-0.jpeg\""))
-        assertTrue(raw.contains("image/jpeg"))
-        assertTrue(raw.trimEnd('\r', '\n', '-').endsWith("hello"))
+        assertTrue(raw.contains("Content-Type: image/jpeg"))
+        assertTrue(raw.contains("\r\n\r\nhello\r\n--"))
     }
 
     @Test
