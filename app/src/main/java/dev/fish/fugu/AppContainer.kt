@@ -10,6 +10,7 @@ import dev.fish.fugu.ui.haptics.HapticEngine
 import dev.fish.fugu.assistant.AssistantPresence
 import dev.fish.fugu.assistant.ScreenContextStore
 import dev.fish.fugu.conversation.BackgroundWorkService
+import dev.fish.fugu.conversation.ChatSpace
 import dev.fish.fugu.conversation.ConversationRunner
 import dev.fish.fugu.system.lifecycle.AppVisibility
 import dev.fish.fugu.conversation.GeneratedImages
@@ -171,6 +172,12 @@ class AppContainer(context: Context) {
     val fileHistory = FileHistory(database.revisionDao(), revisionBlobs, fileSnapshots)
     val changeRollback = ChangeRollback(database.revisionDao(), revisionBlobs, deviceFiles, fileSnapshots)
     val chats = ChatRepository(database.chatDao(), database.messageDao(), database.folderDao(), attachments, ChatDrafts(appContext), forgetChanges = { fileHistory.forget(it) })
+    private val incognitoDirectory = File(appContext.cacheDir, INCOGNITO_DIR)
+    private val incognitoDatabase = AppDatabase.buildInMemory(context)
+    private val incognitoAttachments = AttachmentStore(appContext, incognitoDirectory)
+    private val incognitoChats = ChatRepository(
+        incognitoDatabase.chatDao(), incognitoDatabase.messageDao(), incognitoDatabase.folderDao(), incognitoAttachments, ChatDrafts(appContext, persisted = false),
+    )
     val library = FileLibrary(
         appContext.contentResolver,
         uploads,
@@ -263,6 +270,14 @@ class AppContainer(context: Context) {
         modelCatalog, GeneratedImages(attachments, httpClients), memories, skills, applicationScope, deviceLock,
     )
 
+    private val incognitoConversations = ConversationRunner(
+        incognitoChats, settings, completions, systemPrompt, tools, incognitoAttachments, approvals, prompts,
+        modelCatalog, GeneratedImages(incognitoAttachments, httpClients), memories, skills, applicationScope, deviceLock, incognito = true,
+    )
+
+    fun chatSpace(incognito: Boolean): ChatSpace =
+        if (incognito) ChatSpace(incognitoChats, incognitoConversations, incognitoAttachments) else ChatSpace(chats, conversations, attachments)
+
     init {
         applicationScope.launch {
             settings.settings.map { it.tools.mcpServers }.distinctUntilChanged().collect(mcp::sync)
@@ -280,11 +295,14 @@ class AppContainer(context: Context) {
                 if (active != null && active !in drafts) phoneControl.session.end()
             }
         }
-        applicationScope.launch {
-            conversations.activity.map { it.isNotEmpty() }.distinctUntilChanged().collect { busy ->
-                if (busy) withContext(Dispatchers.Main) { BackgroundWorkService.start(appContext) }
+        listOf(conversations, incognitoConversations).forEach { runner ->
+            applicationScope.launch {
+                runner.activity.map { it.isNotEmpty() }.distinctUntilChanged().collect { busy ->
+                    if (busy) withContext(Dispatchers.Main) { BackgroundWorkService.start(appContext) }
+                }
             }
         }
+        applicationScope.launch(Dispatchers.IO) { incognitoDirectory.deleteRecursively() }
     }
 
     private fun ToolCall.drivesPhone(): Boolean = name in PHONE_TOOLS || (name == RunPythonTool.NAME && runCatching { RunPythonTool.usesPhone(Json.parseToJsonElement(arguments).jsonObject) }.getOrDefault(false))
@@ -295,6 +313,7 @@ class AppContainer(context: Context) {
         const val UPLOADS_DIR = "uploads"
         const val MODEL_CATALOG_DIR = "model-catalog"
         const val SKILLS_DIR = "skills"
+        const val INCOGNITO_DIR = "incognito"
         const val REVISIONS_DIR = "revisions"
     }
 }
