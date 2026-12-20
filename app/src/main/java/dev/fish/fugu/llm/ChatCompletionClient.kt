@@ -3,6 +3,7 @@ package dev.fish.fugu.llm
 import android.util.Log
 import dev.fish.fugu.data.settings.ProviderKey
 import dev.fish.fugu.data.settings.ProviderProfile
+import dev.fish.fugu.llm.auth.ProviderAuthorizer
 import dev.fish.fugu.llm.wire.ChatRequest
 import dev.fish.fugu.llm.wire.ChatStream
 import dev.fish.fugu.llm.wire.ChatWire
@@ -30,6 +31,7 @@ class ChatCompletionClient(
     private val httpClients: HttpClientProvider,
     private val diagnostics: StreamDiagnostics = NoStreamDiagnostics,
     private val keyPool: KeyPool = KeyPool(),
+    private val authorizer: ProviderAuthorizer = ProviderAuthorizer.None,
 ) {
     fun stream(
         provider: ProviderProfile,
@@ -40,11 +42,13 @@ class ChatCompletionClient(
     ): Flow<CompletionEvent> = flow {
         val wire = ChatWire.of(provider.format)
         val chat = ChatRequest(model, turns, tools, options)
-        val keys = provider.keyPool.ifEmpty { listOf(ProviderKey(NO_KEY_ID, "")) }
-        val order = keyPool.rank(provider.id, keys)
+        val authorized = authorizer.authorize(provider)
+        val signedIn = authorized.chatGptAuth != null
+        val keys = if (signedIn) listOf(ProviderKey(NO_KEY_ID, "")) else authorized.keyPool.ifEmpty { listOf(ProviderKey(NO_KEY_ID, "")) }
+        val order = if (signedIn) keys else keyPool.rank(authorized.id, keys)
         for ((index, key) in order.withIndex()) {
             var accepted = false
-            val call = httpClients.current().newCall(wire.request(ProviderEndpoint(provider, key.value), chat))
+            val call = httpClients.current().newCall(wire.request(ProviderEndpoint(authorized, key.value), chat))
             val trace = StreamTrace()
             try {
                 call.executeCancellable { response ->
@@ -52,7 +56,7 @@ class ChatCompletionClient(
                     trace.onResponse()
                     emitServerSentEvents(response, wire.newStream(), trace) { accepted = true }
                 }
-                keyPool.noteSuccess(provider.id, key)
+                if (!signedIn) keyPool.noteSuccess(authorized.id, key)
                 return@flow
             } catch (e: IOException) {
                 if (call.isCanceled()) throw CancellationException("Stream cancelled", e)
@@ -62,7 +66,8 @@ class ChatCompletionClient(
             } catch (e: ProviderException.Http) {
                 // Only a rejection before the first event can be blamed on the key: past that point
                 // the reply is already on screen, and another account would start it over.
-                val verdict = keyPool.record(provider.id, key, e)
+                if (signedIn) throw e
+                val verdict = keyPool.record(authorized.id, key, e)
                 val rotate = !accepted && index < order.lastIndex && verdict == KeyPool.Verdict.ROTATE
                 if (!rotate) throw e
                 Log.i(STREAM_LOG_TAG, "key ${index + 1} of ${order.size} rejected with HTTP ${e.code}, trying the next one")

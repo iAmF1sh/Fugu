@@ -40,18 +40,35 @@ import dev.fish.fugu.data.settings.HeaderEntry
 import dev.fish.fugu.data.settings.ProviderKey
 import dev.fish.fugu.data.settings.ProviderProfile
 import dev.fish.fugu.ui.components.FormField
+import dev.fish.fugu.ui.components.OptionDropdown
 import dev.fish.fugu.ui.text.UiText
 import dev.fish.fugu.ui.text.asString
 
 @Composable
-internal fun FormatCard(formats: List<ApiFormat>, selected: ApiFormat, hint: String, onSelect: (ApiFormat) -> Unit, shape: Shape) {
+internal fun FormatCard(
+    formats: List<ApiFormat>,
+    selected: ApiFormat,
+    hint: String,
+    onSelect: (ApiFormat) -> Unit,
+    shape: Shape,
+    subscription: Boolean = false,
+    onSubscription: (() -> Unit)? = null,
+) {
     SettingCard(
         icon = MaterialSymbols.Rounded.Api,
         title = stringResource(R.string.provider_format),
         summary = hint,
         shape = shape,
         indentBelow = false,
-        below = { ChoicePill(apiFormatChoices(formats), selected, onSelect, Modifier.fillMaxWidth(), fillWidth = true, height = CHOICE_HEIGHT) },
+        below = {
+            OptionDropdown(
+                label = stringResource(R.string.provider_format),
+                options = apiFormatOptions(formats, withSubscription = onSubscription != null),
+                selected = if (subscription) null else selected,
+                onSelect = { format -> if (format == null) onSubscription?.invoke() else onSelect(format) },
+                modifier = Modifier.fillMaxWidth(),
+            )
+        },
     )
 }
 
@@ -70,6 +87,7 @@ internal fun EndpointCard(
     onAddKey: (() -> Unit)?,
     canAddKey: Boolean,
     shape: Shape,
+    showEndpoint: Boolean = true,
 ) {
     FieldsCard(shape) {
         FormField(
@@ -78,6 +96,7 @@ internal fun EndpointCard(
             label = stringResource(R.string.provider_name),
             modifier = Modifier.fillMaxWidth(),
         )
+        if (!showEndpoint) return@FieldsCard
         FormField(
             value = baseUrl,
             onValueChange = onBaseUrl,

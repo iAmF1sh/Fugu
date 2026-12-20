@@ -192,7 +192,7 @@ class ProviderSpeechSynthesizer(
         ApiFormat.GEMINI -> gemini(text)
         ApiFormat.ELEVENLABS -> elevenLabs(text)
         ApiFormat.DEEPSEEK -> deepSeek(text)
-        ApiFormat.OPENAI -> openAi(text)
+        ApiFormat.OPENAI, ApiFormat.OPENAI_RESPONSES -> openAi(text)
         ApiFormat.ANTHROPIC -> throw ProviderException.InvalidConfiguration("Anthropic has no speech API")
     }
 

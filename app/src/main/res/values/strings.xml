@@ -136,6 +136,8 @@
     <string name="provider_name">Name</string>
     <string name="provider_base_url" translatable="false">Base URL</string>
     <string name="api_format_openai" translatable="false">OpenAI</string>
+    <string name="api_format_openai_responses" translatable="false">OpenAI Responses</string>
+    <string name="api_format_chatgpt_subscription" translatable="false">ChatGPT subscription</string>
     <string name="api_format_anthropic" translatable="false">Anthropic</string>
     <string name="api_format_gemini" translatable="false">Gemini</string>
     <string name="api_format_elevenlabs" translatable="false">ElevenLabs</string>
@@ -1109,6 +1111,14 @@
     <string name="callout_question">Question</string>
     <string name="callout_example">Example</string>
     <string name="callout_quote">Quote</string>
+    <string name="chatgpt_sign_in_title">Sign in with ChatGPT</string>
+    <string name="chatgpt_sign_in_summary">Use your ChatGPT plan instead of an API key</string>
+    <string name="chatgpt_signed_in">Signed in</string>
+    <string name="chatgpt_sign_out">Sign out</string>
+    <string name="chatgpt_code_hint">Enter this code on the page</string>
+    <string name="chatgpt_open_page">Open page</string>
+    <string name="chatgpt_cancel">Cancel</string>
+    <string name="chatgpt_sign_in_failed">Could not sign in</string>
     <string name="callout_summary">Summary</string>
     <string name="details_default_summary">Details</string>
     <string name="settings_skills">Skills</string>

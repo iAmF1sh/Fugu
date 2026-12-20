@@ -50,6 +50,8 @@ import dev.fish.fugu.mcp.auth.McpOAuth
 import dev.fish.fugu.mcp.auth.McpSignIn
 import dev.fish.fugu.data.settings.McpOAuthSession
 import dev.fish.fugu.llm.ModelCatalogClient
+import dev.fish.fugu.llm.auth.ChatGptAuthClient
+import dev.fish.fugu.llm.auth.ChatGptTokenAuthorizer
 import dev.fish.fugu.llm.TranscriptionClient
 import dev.fish.fugu.llm.VoiceListClient
 import dev.fish.fugu.net.HttpClientProvider
@@ -149,8 +151,10 @@ class AppContainer(context: Context) {
     val backup = BackupManager(appContext, database.chatDao(), database.messageDao(), database.folderDao(), database.memoryDao(), settings, attachments, skills)
 
     val keyPool = KeyPool()
-    val completions = ChatCompletionClient(httpClients, health.streamDiagnostics(), keyPool)
-    val modelCatalogClient = ModelCatalogClient(httpClients)
+    val chatGptAuth = ChatGptAuthClient(httpClients)
+    private val chatGptAuthorizer = ChatGptTokenAuthorizer(settings, chatGptAuth)
+    val completions = ChatCompletionClient(httpClients, health.streamDiagnostics(), keyPool, chatGptAuthorizer)
+    val modelCatalogClient = ModelCatalogClient(httpClients, chatGptAuthorizer)
     val voiceList = VoiceListClient(httpClients)
     val modelCatalog = ModelCatalog(modelCatalogClient, File(appContext.filesDir, MODEL_CATALOG_DIR))
     val transcriptions = TranscriptionClient(httpClients)

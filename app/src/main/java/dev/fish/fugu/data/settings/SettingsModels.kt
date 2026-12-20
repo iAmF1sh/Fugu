@@ -12,6 +12,7 @@ data class ProviderProfile(
     val extraHeaders: List<HeaderEntry> = emptyList(),
     val format: ApiFormat = ApiFormat.OPENAI,
     val keys: List<ProviderKey> = emptyList(),
+    val chatGptAuth: ChatGptAuth? = null,
 ) {
     /**
      * Keys in the order they should be tried. [apiKey] is the single key of older versions: it is
