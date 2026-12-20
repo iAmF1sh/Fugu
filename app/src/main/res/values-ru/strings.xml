@@ -352,6 +352,9 @@
     <string name="access_shell_hint">Где ассистент запускает shell-команды.</string>
     <string name="access_mode_sandbox">Песочница приложения</string>
     <string name="access_mode_sandbox_summary">Встроенный shell, только свои файлы</string>
+    <string name="access_mode_linux">Linux</string>
+    <string name="access_mode_linux_summary">Alpine Linux внутри приложения: пакеты apk, git, python, node</string>
+    <string name="access_linux_failed">Не удалось установить Linux: %1$s</string>
     <string name="access_mode_termux">Termux</string>
     <string name="access_mode_termux_summary">Bash с пакетами Termux</string>
     <string name="access_mode_shizuku">Shizuku</string>
