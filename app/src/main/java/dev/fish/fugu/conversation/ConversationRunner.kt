@@ -84,6 +84,7 @@ class ConversationRunner(
     private val skills: SkillStore,
     private val scope: CoroutineScope,
     private val gate: ToolGate = ToolGate.Open,
+    private val incognito: Boolean = false,
     private val clock: () -> Long = System::currentTimeMillis,
 ) {
     private val jobs = ConcurrentHashMap<String, Job>()
@@ -263,7 +264,7 @@ class ConversationRunner(
     }
 
     private fun labelLater(chatId: String, model: ResolvedModel, current: AppSettings) {
-        if (current.chat.autoTitle) scope.launch { titler.labelIfNeeded(chatId, model) }
+        if (!incognito && current.chat.autoTitle) scope.launch { titler.labelIfNeeded(chatId, model) }
     }
 
     private suspend fun streamRound(
@@ -331,7 +332,7 @@ class ConversationRunner(
         for (call in round.toolCalls) {
             val outcome = if (isApproved(chatId, round, call, toolSettings)) {
                 publish(chatId, round.copy(runningCallIds = setOf(call.id)))
-                if (gate.admit(call.name)) tools.run(call, toolSettings, ToolContext(chatId, call.id)) else ToolOutcome.error(LOCKED_REFUSAL)
+                if (gate.admit(call.name)) tools.run(call, toolSettings, ToolContext(chatId, call.id.takeUnless { incognito })) else ToolOutcome.error(LOCKED_REFUSAL)
             } else {
                 ToolOutcome.denied()
             }

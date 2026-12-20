@@ -95,6 +95,8 @@ data class ChatUiState(
     val isCompacting: Boolean = false,
     val compactOffer: Int? = null,
     val changesStyle: ChangesStyle = ChangesStyle.COMPACT,
+    val incognito: Boolean = false,
+    val blockScreenshots: Boolean = false,
 ) {
     val isStarted: Boolean get() = chatId != null
 
@@ -123,6 +125,7 @@ class ChatViewModel(
     private val screenNote: () -> String? = { null },
     private val history: FileHistory? = null,
     private val rollback: ChangeRollback? = null,
+    private val incognito: Boolean = false,
 ) : ViewModel() {
     private val chatId = MutableStateFlow(initialChatId)
     private val pendingFocus = MutableStateFlow(focusMessageId)
@@ -174,7 +177,7 @@ class ChatViewModel(
             state.copy(messages = if (state.isCompacting) shown + ChatItem.Compaction(COMPACTING_ID, null, null) else shown)
         }
         .combine(offerDismissed) { state, dismissed -> state.withOffer(dismissed) }
-        .combine(pending) { state, attached -> state.copy(pendingAttachments = attached.items, isImporting = attached.importing > 0) }
+        .combine(pending) { state, attached -> state.copy(pendingAttachments = attached.items, isImporting = attached.importing > 0, incognito = incognito) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), ChatUiState(chatId = initialChatId))
 
     init {
@@ -343,6 +346,7 @@ class ChatViewModel(
     }
 
     fun delete() {
+        if (incognito) return
         val id = chatId.value ?: return
         runner.cancel(id)
         appScope.launch { chats.trash(setOf(id)) }
@@ -368,6 +372,7 @@ class ChatViewModel(
         typing = chat.typing,
         compactSuggestAt = chat.compactSuggestAt,
         changesStyle = chat.changesStyle,
+        blockScreenshots = chat.blockIncognitoScreenshots,
     )
 
     private suspend fun ChatUiState.withSelection(selection: ModelSelection?, chat: ChatSettings): ChatUiState {
@@ -507,6 +512,19 @@ class ChatViewModel(
 
     override fun onCleared() {
         speaker.stop()
+        if (incognito) discardIncognito()
+    }
+
+    private fun discardIncognito() {
+        val id = chatId.value
+        val unsent = pending.value.items
+        appScope.launch {
+            if (id != null) {
+                runner.cancelAndWait(id)
+                chats.deleteForever(setOf(id))
+            }
+            attachments.delete(unsent)
+        }
     }
 
     private data class PendingAttachments(val items: List<Attachment> = emptyList(), val importing: Int = 0)

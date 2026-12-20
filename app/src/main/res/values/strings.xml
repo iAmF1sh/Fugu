@@ -1245,4 +1245,11 @@
     <string name="chat_changes_block">Block below</string>
     <string name="tools_edit_file_title">Editing files</string>
     <string name="tools_edit_file_summary">Changes part of a text file</string>
+    <string name="incognito_toggle">Incognito chat</string>
+    <string name="incognito_title">Incognito</string>
+    <string name="incognito_leave_title">Leave incognito chat?</string>
+    <string name="incognito_leave_body">This chat is not saved. If you leave, it is deleted for good</string>
+    <string name="incognito_leave_confirm">Delete and leave</string>
+    <string name="chat_settings_block_screenshots">Block screenshots in incognito</string>
+    <string name="chat_settings_block_screenshots_summary">Hides incognito chats from screenshots, screen recording and recent apps</string>
 </resources>

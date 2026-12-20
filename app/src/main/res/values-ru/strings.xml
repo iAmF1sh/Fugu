@@ -1247,4 +1247,11 @@
     <string name="chat_changes_block">Блоком ниже</string>
     <string name="tools_edit_file_title">Правка файлов</string>
     <string name="tools_edit_file_summary">Меняет часть текстового файла</string>
+    <string name="incognito_toggle">Чат инкогнито</string>
+    <string name="incognito_title">Инкогнито</string>
+    <string name="incognito_leave_title">Выйти из чата инкогнито?</string>
+    <string name="incognito_leave_body">Этот чат не сохраняется. Если выйти, он удалится навсегда</string>
+    <string name="incognito_leave_confirm">Удалить и выйти</string>
+    <string name="chat_settings_block_screenshots">Запрет скриншотов в инкогнито</string>
+    <string name="chat_settings_block_screenshots_summary">Скрывает чаты инкогнито от скриншотов, записи экрана и списка недавних</string>
 </resources>
