@@ -1,6 +1,7 @@
 package dev.fish.fugu.llm
 
 import dev.fish.fugu.data.settings.ApiFormat
+import dev.fish.fugu.data.settings.ChatGptAuth
 import dev.fish.fugu.data.settings.ProviderProfile
 import dev.fish.fugu.net.NetworkFailureKind
 import okhttp3.HttpUrl
@@ -23,6 +24,8 @@ class ProviderEndpoint(
         val secret = key.trim()
         when (provider.format) {
             ApiFormat.OPENAI -> if (secret.isNotEmpty()) builder.header("Authorization", "Bearer $secret")
+            ApiFormat.OPENAI_RESPONSES -> provider.chatGptAuth?.let { builder.chatGptHeaders(it) }
+                ?: if (secret.isNotEmpty()) builder.header("Authorization", "Bearer $secret") else Unit
             ApiFormat.ANTHROPIC -> {
                 if (secret.isNotEmpty()) builder.header("x-api-key", secret)
                 builder.header("anthropic-version", ANTHROPIC_VERSION)
@@ -37,7 +40,15 @@ class ProviderEndpoint(
 
     private companion object {
         const val ANTHROPIC_VERSION = "2023-06-01"
-        val KNOWN_ENDPOINT_SUFFIXES = listOf("/chat/completions", "/messages", "/models", "/")
+        const val ORIGINATOR = "md3_agent"
+        const val RESPONSES_BETA = "responses=experimental"
+        val KNOWN_ENDPOINT_SUFFIXES = listOf("/chat/completions", "/responses", "/messages", "/models", "/")
+
+        fun Request.Builder.chatGptHeaders(auth: ChatGptAuth): Request.Builder = this
+            .header("Authorization", "Bearer ${auth.accessToken}")
+            .header("chatgpt-account-id", auth.accountId)
+            .header("originator", ORIGINATOR)
+            .header("OpenAI-Beta", RESPONSES_BETA)
 
         fun normalizeBase(raw: String): HttpUrl? {
             var trimmed = raw.trim()

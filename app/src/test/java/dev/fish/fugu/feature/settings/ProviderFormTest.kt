@@ -1,9 +1,12 @@
 package dev.fish.fugu.feature.settings
 
+import dev.fish.fugu.data.settings.ApiFormat
+import dev.fish.fugu.data.settings.ChatGptAuth
 import dev.fish.fugu.data.settings.ProviderKey
 import dev.fish.fugu.data.settings.ProviderProfile
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -111,5 +114,39 @@ class ProviderFormTest {
         )
 
         assertEquals(listOf("sk-first", "sk-second"), migrated.keyPool.map { it.value })
+    }
+
+    @Test
+    fun `a chatgpt subscription uses the responses format and needs a sign in`() {
+        val auth = ChatGptAuth("access", "refresh", expiresAtMillis = 42L, accountId = "acc")
+        val subscribed = ProviderForm(id = "p", isNew = true).withSubscription()
+
+        assertEquals(ApiFormat.OPENAI_RESPONSES, subscribed.format)
+        assertEquals(ChatGptAuth.BASE_URL, subscribed.baseUrl)
+        assertEquals("ChatGPT", subscribed.name)
+        assertFalse(subscribed.canSave)
+
+        val signed = subscribed.signedIn(auth)
+        assertTrue(signed.canSave)
+        val profile = signed.toProfile()
+        assertEquals(auth, profile.chatGptAuth)
+        assertEquals(ApiFormat.OPENAI_RESPONSES, profile.format)
+        assertTrue(profile.keyPool.isEmpty())
+
+        val withKey = ProviderForm(id = "p", isNew = true, keys = listOf(ProviderKey("k", "sk-1"))).signedIn(auth)
+        assertTrue(withKey.toProfile().keyPool.isEmpty())
+    }
+
+    @Test
+    fun `leaving the subscription format drops the token`() {
+        val auth = ChatGptAuth("access", "refresh", expiresAtMillis = 42L, accountId = "acc")
+        val signed = ProviderForm(id = "p", isNew = false, name = "ChatGPT").signedIn(auth)
+
+        val switched = signed.withFormat(ApiFormat.OPENAI)
+
+        assertNull(switched.chatGptAuth)
+        assertEquals(ApiFormat.OPENAI, switched.format)
+        assertEquals(ApiFormat.OPENAI.defaultBaseUrl, switched.baseUrl)
+        assertNull(switched.toProfile(auth).chatGptAuth)
     }
 }
