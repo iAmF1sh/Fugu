@@ -27,6 +27,7 @@ data class CompletionOptions(
     val reasoningControl: ReasoningControl = ReasoningControl.EFFORT_FIELD,
     val output: ModelOutput = ModelOutput.TEXT,
     val explicitCaching: Boolean = false,
+    val nativeImageTool: Boolean = false,
 )
 
 data class ToolSpec(val name: String, val description: String, val parameters: JsonObject)

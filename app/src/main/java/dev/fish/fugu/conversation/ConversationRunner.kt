@@ -10,6 +10,7 @@ import dev.fish.fugu.data.db.MessageEntity
 import dev.fish.fugu.data.db.MessageRole
 import dev.fish.fugu.data.db.MessageStatus
 import dev.fish.fugu.data.settings.AgentProfile
+import dev.fish.fugu.data.settings.ApiFormat
 import dev.fish.fugu.data.settings.AppSettings
 import dev.fish.fugu.data.settings.ProviderProfile
 import dev.fish.fugu.data.settings.SettingsRepository
@@ -31,6 +32,7 @@ import dev.fish.fugu.llm.STREAM_LOG_TAG
 import dev.fish.fugu.llm.ReasoningTrace
 import dev.fish.fugu.llm.ToolCall
 import dev.fish.fugu.llm.ToolCallAccumulator
+import dev.fish.fugu.llm.isOfficialOpenAi
 import dev.fish.fugu.llm.TokenUsage
 import dev.fish.fugu.llm.ToolSpec
 import dev.fish.fugu.llm.carriesReasoning
@@ -282,6 +284,7 @@ class ConversationRunner(
             reasoningControl = traits.reasoningControl,
             output = traits.output,
             explicitCaching = info.family == ModelFamily.CLAUDE,
+            nativeImageTool = model.provider.format == ApiFormat.OPENAI_RESPONSES && model.provider.isOfficialOpenAi,
         )
         val toolSpecs = toolSpecsFor(info, toolSettings)
         val message = resumed?.let { chats.reopen(it, model.modelId) } ?: chats.startAssistantMessage(chatId, model.modelId)

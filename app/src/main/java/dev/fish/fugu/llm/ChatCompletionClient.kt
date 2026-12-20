@@ -7,6 +7,7 @@ import dev.fish.fugu.llm.auth.ProviderAuthorizer
 import dev.fish.fugu.llm.wire.ChatRequest
 import dev.fish.fugu.llm.wire.ChatStream
 import dev.fish.fugu.llm.wire.ChatWire
+import dev.fish.fugu.llm.wire.OpenAiImagesWire
 import dev.fish.fugu.llm.wire.wireJson
 import dev.fish.fugu.net.HttpClientProvider
 import dev.fish.fugu.net.executeCancellable
@@ -48,13 +49,16 @@ class ChatCompletionClient(
         val order = if (signedIn) keys else keyPool.rank(authorized.id, keys)
         for ((index, key) in order.withIndex()) {
             var accepted = false
-            val call = httpClients.current().newCall(wire.request(ProviderEndpoint(authorized, key.value), chat))
+            val endpoint = ProviderEndpoint(authorized, key.value)
+            val imagesApi = OpenAiImagesWire.handles(authorized, model)
+            val request = if (imagesApi) OpenAiImagesWire.request(endpoint, chat) else wire.request(endpoint, chat)
+            val call = httpClients.current().newCall(request)
             val trace = StreamTrace()
             try {
                 call.executeCancellable { response ->
                     if (!response.isSuccessful) throw httpError(response)
                     trace.onResponse()
-                    emitServerSentEvents(response, wire.newStream(), trace) { accepted = true }
+                    if (imagesApi) OpenAiImagesWire.events(response.body.string()).forEach { emit(it) } else emitServerSentEvents(response, wire.newStream(), trace) { accepted = true }
                 }
                 if (!signedIn) keyPool.noteSuccess(authorized.id, key)
                 return@flow
