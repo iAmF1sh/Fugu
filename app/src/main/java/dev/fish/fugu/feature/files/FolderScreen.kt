@@ -70,8 +70,8 @@ import dev.fish.fugu.ui.components.SettingsScaffold
 import dev.fish.fugu.ui.components.ShapeBadge
 import dev.fish.fugu.ui.components.appViewModel
 import dev.fish.fugu.ui.components.groupedListColors
-import dev.fish.fugu.ui.files.openFile
 import dev.fish.fugu.ui.files.shareFiles
+import dev.fish.fugu.feature.chat.lightbox.rememberFileOpener
 import dev.fish.fugu.ui.haptics.clickHaptics
 import dev.fish.fugu.ui.text.resolve
 import java.util.Locale
@@ -149,6 +149,7 @@ fun FolderScreen(location: LibraryLocation, onOpen: (LibraryLocation) -> Unit, o
                 }
             },
         ) { padding ->
+            val openInApp = rememberFileOpener()
             EntryList(
                 entries = state.entries,
                 selection = state.selection,
@@ -160,7 +161,7 @@ fun FolderScreen(location: LibraryLocation, onOpen: (LibraryLocation) -> Unit, o
                         state.isSelecting -> viewModel.toggle(entry)
                         entry.kind == EntryKind.CHAT_FILES -> onOpen(location.copy(fromChats = true))
                         entry.kind == EntryKind.FOLDER -> onOpen(location.child(entry.name))
-                        else -> entry.file?.let(context::openFile)
+                        else -> entry.file?.let(openInApp)
                     }
                 },
                 onLongClick = viewModel::toggle,
