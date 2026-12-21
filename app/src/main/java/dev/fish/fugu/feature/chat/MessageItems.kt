@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -42,6 +41,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.composables.icons.materialsymbols.MaterialSymbols
 import com.composables.icons.materialsymbols.rounded.Call_split
+import com.composables.icons.materialsymbols.rounded.Format_quote
 import com.composables.icons.materialsymbols.rounded.Content_copy
 import com.composables.icons.materialsymbols.rounded.Edit
 import com.composables.icons.materialsymbols.rounded.Error
@@ -60,6 +60,7 @@ import dev.fish.fugu.ui.avatar.AvatarHandoff
 import dev.fish.fugu.ui.components.AgentAvatar
 import dev.fish.fugu.ui.components.ShimmerText
 import dev.fish.fugu.ui.components.copyText
+import dev.fish.fugu.ui.text.QuoteMarks
 import dev.fish.fugu.ui.text.asString
 import dev.fish.fugu.ui.theme.LayoutMotion
 import kotlinx.coroutines.delay
@@ -122,7 +123,7 @@ fun UserMessage(
                                     ActionIcon(if (pinned) MaterialSymbols.RoundedFilled.Push_pinFilled else MaterialSymbols.Rounded.Push_pin, stringResource(if (pinned) R.string.unpin else R.string.pin), onClick = toggle)
                                 }
                                 ActionIcon(MaterialSymbols.Rounded.Content_copy, stringResource(R.string.chat_copy)) {
-                                    scope.launch { clipboard.copyText(message.content) }
+                                    scope.launch { clipboard.copyText(QuoteMarks.plain(message.content)) }
                                     actionsShown = false
                                 }
                                 onEdit?.let { edit ->
@@ -179,7 +180,7 @@ fun AssistantReply(
         reply.parts.forEachIndexed { index, part ->
             key(index) {
                 when (part) {
-                    is ReplyPart.Text -> SelectionContainer { ReplyText(part.content, part.isStreaming, typing, isStopped = part.isStopped) }
+                    is ReplyPart.Text -> QuotableSelection { ReplyText(part.content, part.isStreaming, typing, isStopped = part.isStopped) }
                     is ReplyPart.Work -> {
                         WorkBlock(part, trailing = corner.takeIf { index == 0 })
                         part.calls.firstOrNull { it.status == ToolStatus.AWAITING_APPROVAL }?.let { call ->
@@ -220,6 +221,7 @@ private fun ReplyFooter(
     onTogglePin: (() -> Unit)?,
 ) {
     val clipboard = LocalClipboard.current
+    val quoteSink = LocalQuoteSink.current
     val scope = rememberCoroutineScope()
     val end = reply.end
     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -228,6 +230,7 @@ private fun ReplyFooter(
         }
         if (end != null && end.fullText.isNotEmpty()) {
             ActionIcon(MaterialSymbols.Rounded.Content_copy, stringResource(R.string.chat_copy)) { scope.launch { clipboard.copyText(end.fullText) } }
+            quoteSink?.let { quote -> ActionIcon(MaterialSymbols.Rounded.Format_quote, stringResource(R.string.chat_quote)) { quote(end.fullText) } }
         }
         if (isSpeaking) {
             ActionIcon(MaterialSymbols.Rounded.Stop_circle, stringResource(R.string.chat_stop_speaking), onClick = onToggleSpeech)

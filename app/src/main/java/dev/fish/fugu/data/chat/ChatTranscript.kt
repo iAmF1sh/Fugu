@@ -3,6 +3,7 @@ package dev.fish.fugu.data.chat
 import dev.fish.fugu.data.attachments.Attachment
 import dev.fish.fugu.data.db.MessageEntity
 import dev.fish.fugu.data.db.MessageRole
+import dev.fish.fugu.ui.text.QuoteMarks
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -22,7 +23,7 @@ object ChatTranscript {
 
     fun excerpt(messages: List<MessageEntity>, maxCharsPerMessage: Int, zone: ZoneId = ZoneId.systemDefault()): String =
         spoken(messages).joinToString("\n\n") { message ->
-            val text = message.content.trim()
+            val text = QuoteMarks.expand(message.content).trim()
             val clipped = if (text.length > maxCharsPerMessage) text.take(maxCharsPerMessage) + " [...]" else text
             val files = attachmentNames(message).takeIf { it.isNotEmpty() }?.joinToString(prefix = " [files: ", postfix = "]").orEmpty()
             "[${format(message.createdAt, zone)}] ${speaker(message.role)}: $clipped$files"

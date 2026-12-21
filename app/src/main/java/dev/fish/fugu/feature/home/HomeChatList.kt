@@ -190,12 +190,16 @@ private fun previewOf(entry: ChatEntry): AnnotatedString? {
     val draft = entry.draft
     if (draft == null) return entry.chat.lastMessage?.let(ChatPreview::of)?.takeIf { it.isNotEmpty() }?.let(::AnnotatedString)
     val label = stringResource(R.string.home_draft_label)
-    val content = ChatPreview.of(draft.text).ifEmpty { stringResource(R.string.home_draft_attachments, draft.attachments.size) }
+    val content = ChatPreview.of(draft.text).ifEmpty {
+        draft.attachments.size.takeIf { it > 0 }?.let { stringResource(R.string.home_draft_attachments, it) }.orEmpty()
+    }
     val labelColor = MaterialTheme.colorScheme.error
     return buildAnnotatedString {
         withStyle(SpanStyle(color = labelColor)) { append(label) }
-        append(DRAFT_SEPARATOR)
-        append(content)
+        if (content.isNotEmpty()) {
+            append(DRAFT_SEPARATOR)
+            append(content)
+        }
     }
 }
 
