@@ -1272,4 +1272,6 @@
     <string name="incognito_leave_confirm">Delete and leave</string>
     <string name="chat_settings_block_screenshots">Block screenshots in incognito</string>
     <string name="chat_settings_block_screenshots_summary">Hides incognito chats from screenshots, screen recording and recent apps</string>
+    <string name="process_text_label">Ask assistant</string>
+    <string name="share_some_files_failed">Some files couldn\'t be attached</string>
 </resources>

@@ -1274,4 +1274,6 @@
     <string name="incognito_leave_confirm">Удалить и выйти</string>
     <string name="chat_settings_block_screenshots">Запрет скриншотов в инкогнито</string>
     <string name="chat_settings_block_screenshots_summary">Скрывает чаты инкогнито от скриншотов, записи экрана и списка недавних</string>
+    <string name="process_text_label">Спросить ассистента</string>
+    <string name="share_some_files_failed">Часть файлов не удалось прикрепить</string>
 </resources>
