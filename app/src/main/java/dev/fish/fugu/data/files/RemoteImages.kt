@@ -82,7 +82,7 @@ object RemoteImages {
         return target.copy(name = target.name.substringBeforeLast('.', target.name) + "." + extension, mimeType = mime)
     }
 
-    private fun localFile(url: String): File? = when {
+    internal fun localFile(url: String): File? = when {
         url.startsWith(FILE_URL_PREFIX) -> File(runCatching { URLDecoder.decode(url.removePrefix(FILE_URL_PREFIX), Charsets.UTF_8.name()) }.getOrDefault(url.removePrefix(FILE_URL_PREFIX)))
         url.startsWith("/") && !url.startsWith("//") -> File(url)
         else -> null

@@ -460,6 +460,10 @@
     <string name="lightbox_close">Закрыть</string>
     <string name="lightbox_open">Открыть в другом приложении</string>
     <string name="lightbox_download">Сохранить в загрузки</string>
+    <string name="media_play">Воспроизвести</string>
+    <string name="media_pause">Пауза</string>
+    <string name="media_unavailable">Не удаётся воспроизвести файл</string>
+    <string name="media_position">Позиция воспроизведения</string>
     <string name="lightbox_saved">Сохранено в Загрузки/Fugu</string>
     <string name="lightbox_save_failed">Не получилось сохранить картинку</string>
     <string name="lightbox_load_failed">Не получилось загрузить картинку</string>

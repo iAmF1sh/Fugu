@@ -104,6 +104,7 @@ import dev.fish.fugu.tools.web.WebSearchTool
 import dev.fish.fugu.tools.web.WebSearcher
 import dev.fish.fugu.data.settings.AgentProfile
 import dev.fish.fugu.data.settings.VoiceSettings
+import dev.fish.fugu.data.media.InlineMedia
 import dev.fish.fugu.voice.ProviderSpeechSynthesizer
 import dev.fish.fugu.voice.SpeechSynthesizer
 import dev.fish.fugu.voice.SystemSpeechSynthesizer
@@ -160,6 +161,7 @@ class AppContainer(context: Context) {
     val modelCatalog = ModelCatalog(modelCatalogClient, File(appContext.filesDir, MODEL_CATALOG_DIR))
     val transcriptions = TranscriptionClient(httpClients)
     val voicePreviews = VoicePreviewPlayer(httpClients, appContext.cacheDir, applicationScope)
+    val inlineMedia = InlineMedia(appContext, visibility, applicationScope)
     val systemPrompt = SystemPromptRenderer(DeviceInfoProvider(context))
 
     val screenContext = ScreenContextStore()
