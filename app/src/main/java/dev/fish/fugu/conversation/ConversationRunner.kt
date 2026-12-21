@@ -17,6 +17,7 @@ import dev.fish.fugu.data.settings.SettingsRepository
 import dev.fish.fugu.data.settings.ToolPermission
 import dev.fish.fugu.data.settings.ToolSettings
 import dev.fish.fugu.llm.ChatCompletionClient
+import dev.fish.fugu.ui.text.QuoteMarks
 import dev.fish.fugu.llm.ChatTurn
 import dev.fish.fugu.llm.CompletionOptions
 import dev.fish.fugu.llm.models.ModelFamily
@@ -423,7 +424,7 @@ class ConversationRunner(
     private fun publish(chatId: String, draft: StreamingDraft) = _drafts.update { it + (chatId to draft) }
 
     private fun titleFrom(text: String, attached: List<Attachment>): String {
-        val singleLine = text.trim().replace(WHITESPACE, " ").ifEmpty { attached.firstOrNull()?.name.orEmpty() }
+        val singleLine = QuoteMarks.plain(text).trim().replace(WHITESPACE, " ").ifEmpty { attached.firstOrNull()?.name.orEmpty() }
         return if (singleLine.length <= TITLE_MAX_CHARS) singleLine else singleLine.take(TITLE_MAX_CHARS).trimEnd() + "…"
     }
 

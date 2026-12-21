@@ -16,6 +16,7 @@ import dev.fish.fugu.llm.CompletionEvent
 import dev.fish.fugu.llm.CompletionOptions
 import dev.fish.fugu.llm.ProviderException
 import dev.fish.fugu.llm.models.ModelOutput
+import dev.fish.fugu.ui.text.QuoteMarks
 import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.fold
 import kotlinx.serialization.Serializable
@@ -31,7 +32,7 @@ class ChatTitler(
         val chat = chats.chat(chatId) ?: return
         if (chat.titleSource != TitleSource.FIRST_MESSAGE) return
         val history = chats.history(chatId)
-        val question = history.firstOrNull { it.role == MessageRole.USER }?.content?.takeIf { it.isNotBlank() } ?: return
+        val question = history.firstOrNull { it.role == MessageRole.USER }?.content?.let(QuoteMarks::plain)?.takeIf { it.isNotBlank() } ?: return
         val answer = history.firstOrNull { it.role == MessageRole.ASSISTANT && it.status == MessageStatus.COMPLETE && it.content.isNotBlank() }?.content ?: return
         val traits = catalog.infoLoaded(model.provider.id, model.modelId).traits
         if (traits.output == ModelOutput.IMAGE) return

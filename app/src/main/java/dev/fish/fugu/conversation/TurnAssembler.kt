@@ -6,6 +6,7 @@ import dev.fish.fugu.data.attachments.ByteSize
 import dev.fish.fugu.data.db.MessageEntity
 import dev.fish.fugu.data.db.MessageRole
 import dev.fish.fugu.data.db.MessageStatus
+import dev.fish.fugu.ui.text.QuoteMarks
 import dev.fish.fugu.llm.ChatTurn
 import dev.fish.fugu.llm.ReasoningTrace
 import dev.fish.fugu.llm.ToolCall
@@ -80,7 +81,7 @@ object TurnAssembler {
 
     private fun userTurn(message: MessageEntity, contents: List<AttachmentContent>): ChatTurn {
         val text = buildString {
-            append(message.content)
+            append(QuoteMarks.expand(message.content))
             contents.forEach { content ->
                 when (content) {
                     is AttachmentContent.Text -> {
