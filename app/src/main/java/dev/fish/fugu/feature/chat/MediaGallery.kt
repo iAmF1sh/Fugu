@@ -16,6 +16,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import dev.fish.fugu.data.attachments.Attachment
+import dev.fish.fugu.ui.media.MediaKind
 import dev.fish.fugu.ui.pictures.GroupLayout
 
 @Composable
@@ -29,7 +30,10 @@ fun MediaGallery(attachments: List<Attachment>, modifier: Modifier = Modifier) {
         }
         if (files.isNotEmpty()) {
             val context = LocalContext.current
-            files.forEach { file -> FilePill(file, onClick = { context.openAttachment(file) }) }
+            files.forEach { file ->
+                val kind = MediaKind.ofMimeType(file.mimeType, file.name)
+                if (kind != null) AttachmentMedia(file, kind) else FilePill(file, onClick = { context.openAttachment(file) })
+            }
         }
     }
 }
