@@ -3,11 +3,15 @@ package dev.fish.fugu
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.lifecycleScope
+import dev.fish.fugu.feature.main.IncomingShare
+import java.io.IOException
 import dev.fish.fugu.ui.avatar.ProvideAgentLook
 import dev.fish.fugu.ui.haptics.ProvideHaptics
 import dev.fish.fugu.ui.keyboard.KeyboardGuard
@@ -60,6 +64,26 @@ class MainActivity : ComponentActivity() {
         val container = (application as App).container
         intent?.data?.takeIf(container.mcpSignIn::isCallback)?.let { callback ->
             container.applicationScope.launch { container.mcpSignIn.complete(callback) }
+        }
+        IncomingShare.from(intent)?.let(::openShareInNewChat)
+    }
+
+    private fun openShareInNewChat(share: IncomingShare) {
+        val container = (application as App).container
+        lifecycleScope.launch {
+            val imported = share.files.mapNotNull { uri ->
+                try {
+                    container.attachments.import(uri)
+                } catch (e: IOException) {
+                    null
+                } catch (e: SecurityException) {
+                    null
+                }
+            }
+            if (imported.size < share.files.size) Toast.makeText(this@MainActivity, R.string.share_some_files_failed, Toast.LENGTH_SHORT).show()
+            val draft = container.chats.draft(null)
+            container.chats.saveDraft(null, IncomingShare.merged(draft.text, share.text), draft.attachments + imported)
+            pendingTarget.value = LaunchTarget.NEW_CHAT
         }
     }
 

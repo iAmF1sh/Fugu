@@ -6,4 +6,5 @@
     <cache-path name="remote-images" path="remote-images/" />
     <cache-path name="exports" path="exports/" />
     <cache-path name="camera" path="camera/" />
+    <external-path name="device" path="." />
 </paths>
