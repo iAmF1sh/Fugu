@@ -94,6 +94,7 @@ import dev.fish.fugu.feature.chat.lightbox.LightboxHost
 import dev.fish.fugu.ui.components.AgentAvatar
 import dev.fish.fugu.ui.components.appViewModel
 import dev.fish.fugu.ui.navigation.SlideBackHandler
+import dev.fish.fugu.data.files.LibraryLocation
 import dev.fish.fugu.ui.text.QuoteMarks
 import dev.fish.fugu.ui.text.UiText
 import dev.fish.fugu.ui.text.asString
@@ -109,7 +110,13 @@ import dev.fish.fugu.ui.avatar.knockoutObstacle
 import kotlinx.coroutines.launch
 
 @Composable
-fun ChatScreen(chatId: String?, onBack: () -> Unit, onOpenChat: (String) -> Unit, focusMessageId: String? = null) {
+fun ChatScreen(
+    chatId: String?,
+    onBack: () -> Unit,
+    onOpenChat: (String) -> Unit,
+    onOpenFolder: (LibraryLocation) -> Unit,
+    focusMessageId: String? = null,
+) {
     var incognito by rememberSaveable { mutableStateOf(false) }
     val viewModel = appViewModel(key = "chat-$chatId-$incognito") { container ->
         val space = container.chatSpace(incognito)
@@ -272,6 +279,7 @@ fun ChatScreen(chatId: String?, onBack: () -> Unit, onOpenChat: (String) -> Unit
         ContextSheet(contextMeter, load = viewModel::contextBreakdown, onChangeLimit = viewModel::setContextWindow, onDismiss = { showingContext = false })
     }
 
+    val referenceNavigation = remember(onOpenChat, onOpenFolder) { ReferenceNavigation(onOpenChat, onOpenFolder) }
     val latestInput by rememberUpdatedState(input)
     val latestUpdateInput by rememberUpdatedState(updateInput)
     val quoteIntoComposer: (String) -> Unit = remember {
@@ -282,7 +290,7 @@ fun ChatScreen(chatId: String?, onBack: () -> Unit, onOpenChat: (String) -> Unit
     }
     ProvideAgentLook(state.agentId) {
         LightboxHost {
-            CompositionLocalProvider(LocalQuoteSink provides quoteIntoComposer) {
+            CompositionLocalProvider(LocalReferenceNavigation provides referenceNavigation, LocalQuoteSink provides quoteIntoComposer) {
                 Box(Modifier.fillMaxSize()) {
                     val compactHeader = state.header == ChatHeaderStyle.COMPACT
                     val headerClearance = if (compactHeader) compactHeaderHeight() else 0.dp

@@ -15,7 +15,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import dev.fish.fugu.App
 import dev.fish.fugu.data.attachments.Attachment
+import dev.fish.fugu.feature.chat.lightbox.rememberFileOpener
 import dev.fish.fugu.ui.media.MediaKind
 import dev.fish.fugu.ui.pictures.GroupLayout
 
@@ -29,10 +31,11 @@ fun MediaGallery(attachments: List<Attachment>, modifier: Modifier = Modifier) {
             images.size > GroupLayout.MAX_ALBUM_SIZE -> Slider(images)
         }
         if (files.isNotEmpty()) {
-            val context = LocalContext.current
+            val store = (LocalContext.current.applicationContext as App).container.attachments
+            val openInApp = rememberFileOpener()
             files.forEach { file ->
                 val kind = MediaKind.ofMimeType(file.mimeType, file.name)
-                if (kind != null) AttachmentMedia(file, kind) else FilePill(file, onClick = { context.openAttachment(file) })
+                if (kind != null) AttachmentMedia(file, kind) else FilePill(file, onClick = { openInApp(store.viewable(file)) })
             }
         }
     }

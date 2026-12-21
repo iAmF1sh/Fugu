@@ -163,6 +163,7 @@ private fun AppNavGraph(start: Any, chatToOpen: String?, onChatOpened: () -> Uni
                 focusMessageId = route.focusMessageId,
                 onBack = navController::popBackStack,
                 onOpenChat = { navController.navigate(ChatRoute(it)) },
+                onOpenFolder = { navController.navigate(it.toRoute()) },
             )
         }
         screen<ProviderEditorRoute>(backMotion) { entry ->
