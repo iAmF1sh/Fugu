@@ -60,6 +60,7 @@ import dev.fish.fugu.data.settings.AssistantGlow
 import dev.fish.fugu.data.settings.AssistantLayout
 import dev.fish.fugu.data.settings.InvokeInput
 import dev.fish.fugu.feature.chat.ChatInput
+import dev.fish.fugu.feature.chat.QueueControls
 import dev.fish.fugu.feature.chat.ChatViewModel
 import dev.fish.fugu.feature.chat.MessageList
 import dev.fish.fugu.feature.chat.PromptPanel
@@ -259,12 +260,18 @@ fun AssistantOverlay(
                         isStreaming = state.isStreaming,
                         canSend = state.canSend(input),
                         onSend = {
-                            sendEntrance.arm()
+                            if (!state.isStreaming) sendEntrance.arm()
                             viewModel.send(input)
                             input = ""
                             expandFromCompact()
                         },
                         onStop = viewModel::stop,
+                        steerable = true,
+                        queue = QueueControls(
+                            items = state.queued,
+                            onEdit = { message -> viewModel.recallQueued(message.id)?.let { input = if (input.isBlank()) it else "$input\n$it" } },
+                            onCancel = { message -> viewModel.discardQueued(message.id) },
+                        ),
                         attachments = state.pendingAttachments,
                         isImporting = state.isImporting,
                         onAttach = openMenu,
