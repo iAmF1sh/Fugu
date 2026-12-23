@@ -9,9 +9,10 @@ import dev.fish.fugu.tools.phone.PhoneScreenTool
 import dev.fish.fugu.tools.phone.PhoneScreenshotTool
 import dev.fish.fugu.tools.system.RunCommandTool
 import dev.fish.fugu.tools.system.RunPythonTool
+import dev.fish.fugu.tools.system.StopCommandTool
 
 private val PHONE_CONTROL_TOOLS = setOf(PhoneScreenTool.NAME, PhoneScreenshotTool.NAME, PhoneActionTool.NAME, PhoneHandoffTool.NAME)
-private val SHELL_AND_FILES_TOOLS = setOf(RunCommandTool.NAME, RunPythonTool.NAME)
+private val SHELL_AND_FILES_TOOLS = setOf(RunCommandTool.NAME, StopCommandTool.NAME, RunPythonTool.NAME)
 
 fun ToolSettings.followingMode(previous: ModeSettings, current: ModeSettings): ToolSettings =
     following(PHONE_CONTROL_TOOLS, previous.phoneControl, current.phoneControl)
