@@ -343,6 +343,8 @@
     <string name="tools_search_empty">Инструменты не найдены</string>
     <string name="tools_group_builtin">Встроенные</string>
     <string name="tools_group_mcp">Свои MCP</string>
+    <string name="tools_stop_command_title">Остановка фоновой команды</string>
+    <string name="tools_stop_command_summary">Останавливает команду, ушедшую в фон</string>
     <string name="tools_run_command_title">Команды shell</string>
     <string name="tools_run_command_summary">Запускает команды на телефоне. Где именно, выбирается в «Доступе к устройству»</string>
     <string name="chat_tool_running_command">Выполняю %1$s</string>

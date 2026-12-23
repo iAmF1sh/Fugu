@@ -45,6 +45,7 @@ import dev.fish.fugu.prompt.SystemPromptRenderer
 import dev.fish.fugu.tools.ToolContext
 import dev.fish.fugu.tools.ToolOutcome
 import dev.fish.fugu.tools.ToolRegistry
+import dev.fish.fugu.tools.system.BackgroundCommands
 import dev.fish.fugu.tools.UseSkillTool
 import dev.fish.fugu.skills.Skill
 import dev.fish.fugu.skills.SkillStore
@@ -94,6 +95,7 @@ class ConversationRunner(
     private val jobs = ConcurrentHashMap<String, Job>()
     private val titler = ChatTitler(chats, completions, catalog)
     private val _drafts = MutableStateFlow<Map<String, StreamingDraft>>(emptyMap())
+    private val background = BackgroundCommands(scope)
 
     val drafts: StateFlow<Map<String, StreamingDraft>> = _drafts.asStateFlow()
 
@@ -104,14 +106,19 @@ class ConversationRunner(
 
     val compactFailures: SharedFlow<CompactFailure> = _compactFailures.asSharedFlow()
 
-    val activity: Flow<Map<String, ChatActivity>> = combine(_drafts, prompts.pending) { drafts, asked ->
-        drafts.mapValues { (chatId, draft) ->
-            if (draft.awaitingCallId != null || chatId in asked) ChatActivity.NEEDS_INPUT else ChatActivity.WORKING
+    val activity: Flow<Map<String, ChatActivity>> = combine(_drafts, prompts.pending, background.running) { drafts, asked, backgrounded ->
+        (drafts.keys + backgrounded).associateWith { chatId ->
+            if (drafts[chatId]?.awaitingCallId != null || chatId in asked) ChatActivity.NEEDS_INPUT else ChatActivity.WORKING
         }
     }.distinctUntilChanged()
 
     init {
         scope.launch { chats.recoverInterruptedStreams() }
+        scope.launch { background.finished.collect(::receiveBackgroundReport) }
+    }
+
+    private suspend fun receiveBackgroundReport(report: BackgroundCommands.Report) {
+        if (chats.chat(report.chatId) != null) send(report.chatId, report.text, emptyList())
     }
 
     suspend fun startChat(
@@ -337,7 +344,7 @@ class ConversationRunner(
         for (call in round.toolCalls) {
             val outcome = if (isApproved(chatId, round, call, toolSettings)) {
                 publish(chatId, round.copy(runningCallIds = setOf(call.id)))
-                if (gate.admit(call.name)) tools.run(call, toolSettings, ToolContext(chatId, call.id.takeUnless { incognito })) else ToolOutcome.error(LOCKED_REFUSAL)
+                if (gate.admit(call.name)) tools.run(call, toolSettings, ToolContext(chatId, call.id.takeUnless { incognito }, background)) else ToolOutcome.error(LOCKED_REFUSAL)
             } else {
                 ToolOutcome.denied()
             }

@@ -70,6 +70,7 @@ import dev.fish.fugu.tools.ShowChartTool
 import dev.fish.fugu.tools.ShowDiagramTool
 import dev.fish.fugu.tools.ShowUiTool
 import dev.fish.fugu.tools.system.RunCommandTool
+import dev.fish.fugu.tools.system.StopCommandTool
 import dev.fish.fugu.tools.system.RunPythonTool
 import dev.fish.fugu.system.health.DeviceHealth
 import dev.fish.fugu.system.health.NetworkWatch
@@ -230,6 +231,7 @@ class AppContainer(context: Context) {
             MemoryDeleteTool(memories),
             MemorySearchTool(memories),
             RunCommandTool(shellAccess),
+            StopCommandTool(),
             RunPythonTool(python, shellAccess.workspace, phoneControl),
             ListFilesTool(deviceFiles),
             ReadFileTool(deviceFiles, attachments),

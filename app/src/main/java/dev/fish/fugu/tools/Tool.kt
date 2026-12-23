@@ -4,6 +4,7 @@ import dev.fish.fugu.data.attachments.Attachment
 import dev.fish.fugu.data.settings.ToolPermission
 import dev.fish.fugu.data.settings.ToolSettings
 import dev.fish.fugu.llm.ToolSpec
+import dev.fish.fugu.tools.system.BackgroundCommands
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonObjectBuilder
@@ -32,7 +33,7 @@ interface Tool {
     suspend fun execute(arguments: JsonObject, settings: ToolSettings, context: ToolContext): ToolOutcome = execute(arguments, settings)
 }
 
-data class ToolContext(val chatId: String, val callId: String? = null)
+data class ToolContext(val chatId: String, val callId: String? = null, val commands: BackgroundCommands? = null)
 
 interface ContextualTool : Tool {
     override suspend fun execute(arguments: JsonObject, settings: ToolSettings): ToolOutcome =
