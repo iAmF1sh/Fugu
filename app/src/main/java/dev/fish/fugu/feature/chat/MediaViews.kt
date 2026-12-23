@@ -1,5 +1,6 @@
 package dev.fish.fugu.feature.chat
 
+import dev.fish.fugu.feature.chat.lightbox.LocalLightbox
 import android.net.Uri
 import android.widget.VideoView
 import androidx.compose.animation.core.animateFloatAsState
@@ -82,7 +83,6 @@ import dev.fish.fugu.data.media.AudioPhase
 import dev.fish.fugu.data.media.InlineMedia
 import dev.fish.fugu.data.media.MediaInfo
 import dev.fish.fugu.data.media.MediaSource
-import dev.fish.fugu.feature.chat.lightbox.LocalLightbox
 import dev.fish.fugu.ui.media.MediaItem
 import dev.fish.fugu.ui.media.MediaKind
 import dev.fish.fugu.ui.media.MediaTime
