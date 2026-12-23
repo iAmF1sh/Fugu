@@ -40,6 +40,7 @@ import dev.fish.fugu.llm.carriesReasoning
 import dev.fish.fugu.llm.promptFingerprint
 import dev.fish.fugu.llm.rejectsReplayedReasoning
 import dev.fish.fugu.llm.withoutReasoning
+import dev.fish.fugu.prompt.PromptLayer
 import dev.fish.fugu.prompt.SystemPromptRenderer
 import dev.fish.fugu.tools.ToolContext
 import dev.fish.fugu.tools.ToolOutcome
@@ -182,7 +183,7 @@ class ConversationRunner(
         val info = catalog.infoLoaded(model.provider.id, model.modelId)
         val history = Compaction.effective(chats.history(chatId))
         check(history.any { it.role == MessageRole.USER || it.role == MessageRole.ASSISTANT }) { "Nothing to compact yet" }
-        val turns = buildTurns(agent, toolSettings, history, continuing = "") + ChatTurn(ChatTurn.Role.USER, Compaction.INSTRUCTION)
+        val turns = buildTurns(agent, toolSettings, history, continuing = "", family = info.family) + ChatTurn(ChatTurn.Role.USER, Compaction.INSTRUCTION)
         val options = CompletionOptions(
             reasoningEffort = null,
             reasoningControl = info.traits.reasoningControl,
@@ -290,7 +291,7 @@ class ConversationRunner(
         val toolSpecs = toolSpecsFor(info, toolSettings)
         val message = resumed?.let { chats.reopen(it, model.modelId) } ?: chats.startAssistantMessage(chatId, model.modelId)
         val written = resumed?.content.orEmpty()
-        val turns = buildTurns(agent, toolSettings, chats.history(chatId).filterNot { it.id == message.id }, continuing = written)
+        val turns = buildTurns(agent, toolSettings, chats.history(chatId).filterNot { it.id == message.id }, continuing = written, family = info.family)
         val prompt = promptFingerprint(turns, toolSpecs)
         val accumulator = ToolCallAccumulator()
         var draft = StreamingDraft(message.id, content = written, reasoning = "", toolCalls = emptyList(), runningCallIds = emptySet(), awaitingCallId = null, usage = null)
@@ -326,7 +327,7 @@ class ConversationRunner(
         val toolSettings = agent.tools(current.tools)
         tools.awaitReady()
         val info = catalog.infoLoaded(model.provider.id, model.modelId)
-        return PromptPreview(buildTurns(agent, toolSettings, chats.history(chatId), continuing = ""), toolSpecsFor(info, toolSettings))
+        return PromptPreview(buildTurns(agent, toolSettings, chats.history(chatId), continuing = "", family = info.family), toolSpecsFor(info, toolSettings))
     }
 
     private fun toolSpecsFor(info: ModelInfo, toolSettings: ToolSettings): List<ToolSpec> =
@@ -351,7 +352,13 @@ class ConversationRunner(
         return approvals.request(chatId, call)
     }
 
-    private suspend fun buildTurns(agent: AgentProfile, toolSettings: ToolSettings, fullHistory: List<MessageEntity>, continuing: String): List<ChatTurn> {
+    private suspend fun buildTurns(
+        agent: AgentProfile,
+        toolSettings: ToolSettings,
+        fullHistory: List<MessageEntity>,
+        continuing: String,
+        family: ModelFamily?,
+    ): List<ChatTurn> {
         val history = Compaction.effective(fullHistory)
         val contents = mutableMapOf<String, AttachmentContent>()
         history.flatMap { Attachment.decode(it.attachmentsJson) }.forEach { attachment ->
@@ -363,6 +370,7 @@ class ConversationRunner(
                 tools.promptNotes(toolSettings),
                 if (gate.privateContextAllowed()) memories.instant() else emptyList(),
                 activeSkills(toolSettings),
+                layer = PromptLayer.text(family),
             ),
             history, contents, continuing,
         )

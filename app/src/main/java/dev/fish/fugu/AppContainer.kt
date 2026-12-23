@@ -76,6 +76,8 @@ import dev.fish.fugu.system.health.NetworkWatch
 import dev.fish.fugu.system.health.WorkKeepAlive
 import dev.fish.fugu.system.shell.AccessStatus
 import dev.fish.fugu.system.shell.ShellAccess
+import dev.fish.fugu.tools.TodoWriteTool
+import dev.fish.fugu.tools.ToolOutputOverflow
 import dev.fish.fugu.tools.ToolRegistry
 import dev.fish.fugu.data.reminders.ReminderRepository
 import dev.fish.fugu.system.reminders.ClockApp
@@ -222,6 +224,7 @@ class AppContainer(context: Context) {
             ShowDiagramTool(),
             AskUserTool(prompts),
             UseSkillTool(skills),
+            TodoWriteTool(),
             MemorySaveTool(memories),
             MemoryUpdateTool(memories),
             MemoryDeleteTool(memories),
@@ -244,6 +247,7 @@ class AppContainer(context: Context) {
             ExportChatTool(chats, deviceFiles),
         ),
         sources = listOf(mcp),
+        overflow = ToolOutputOverflow(File(shellAccess.workspace, ToolOutputOverflow.DIRECTORY)),
     )
 
     private suspend fun saveMcpSession(serverId: String, session: McpOAuthSession) = settings.updateTools { tools ->

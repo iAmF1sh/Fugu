@@ -1143,6 +1143,8 @@
     <string name="details_default_summary">Details</string>
     <string name="settings_skills">Skills</string>
     <string name="settings_skills_summary">Instructions the assistant loads when needed</string>
+    <string name="tools_todo_title">Work plan</string>
+    <string name="tools_todo_summary">A checklist of steps for long tasks</string>
     <string name="tools_use_skill_title">Use skills</string>
     <string name="tools_use_skill_summary">Loads skill instructions when a request matches</string>
     <string name="skills_empty">No skills yet</string>

@@ -5,6 +5,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import com.composables.icons.materialsymbols.MaterialSymbols
 import com.composables.icons.materialsymbols.rounded.Manage_search
 import com.composables.icons.materialsymbols.rounded.Bookmark_remove
+import com.composables.icons.materialsymbols.rounded.Checklist
 import com.composables.icons.materialsymbols.rounded.Edit_note
 import com.composables.icons.materialsymbols.rounded.Bookmark_add
 import com.composables.icons.materialsymbols.rounded.Bar_chart
@@ -38,6 +39,7 @@ import com.composables.icons.materialsymbols.rounded.Touch_app
 import dev.fish.fugu.R
 import dev.fish.fugu.mcp.McpTool
 import dev.fish.fugu.tools.AskUserTool
+import dev.fish.fugu.tools.TodoWriteTool
 import dev.fish.fugu.tools.ReadScreenTool
 import dev.fish.fugu.tools.ShowChartTool
 import dev.fish.fugu.tools.ShowDiagramTool
@@ -100,6 +102,7 @@ data class ToolInfo(val icon: ImageVector, val title: UiText, val summary: UiTex
 object ToolCatalog {
     private val known = mapOf(
         UseSkillTool.NAME to known(ToolCategory.ASSISTANT, MaterialSymbols.Rounded.Menu_book, R.string.tools_use_skill_title, R.string.tools_use_skill_summary),
+        TodoWriteTool.NAME to known(ToolCategory.ASSISTANT, MaterialSymbols.Rounded.Checklist, R.string.tools_todo_title, R.string.tools_todo_summary),
         AskUserTool.NAME to known(ToolCategory.ASSISTANT, MaterialSymbols.Rounded.Quiz, R.string.tools_ask_user_title, R.string.tools_ask_user_summary),
         MemorySaveTool.NAME to known(ToolCategory.MEMORY, MaterialSymbols.Rounded.Bookmark_add, R.string.tools_memory_save_title, R.string.tools_memory_save_summary),
         MemoryUpdateTool.NAME to known(ToolCategory.MEMORY, MaterialSymbols.Rounded.Edit_note, R.string.tools_memory_update_title, R.string.tools_memory_update_summary),
