@@ -72,7 +72,7 @@ private sealed interface LightboxRequest {
 
     data class Document(val document: ViewableFile) : LightboxRequest
 
-    data class Video(val location: String, title: String) : LightboxRequest
+    data class Video(val location: String, val title: String) : LightboxRequest
 }
 
 @Stable
