@@ -243,6 +243,7 @@
     <string name="chat_attach_from_app_files">Из файлов приложения</string>
     <string name="chat_input_placeholder">Спроси что-нибудь</string>
     <string name="chat_send">Отправить</string>
+    <string name="chat_queue_remove">Убрать из очереди</string>
     <string name="chat_stop">Остановить</string>
     <string name="dictation_cancel">Отменить диктовку</string>
     <string name="dictation_start">Диктовать</string>

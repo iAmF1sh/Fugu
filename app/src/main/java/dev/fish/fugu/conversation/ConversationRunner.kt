@@ -71,6 +71,7 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 import dev.fish.fugu.data.memory.MemoryStore
 
@@ -95,9 +96,13 @@ class ConversationRunner(
     private val jobs = ConcurrentHashMap<String, Job>()
     private val titler = ChatTitler(chats, completions, catalog)
     private val _drafts = MutableStateFlow<Map<String, StreamingDraft>>(emptyMap())
+    private val queueLock = Any()
+    private val _queues = MutableStateFlow<Map<String, List<QueuedMessage>>>(emptyMap())
     private val background = BackgroundCommands(scope)
 
     val drafts: StateFlow<Map<String, StreamingDraft>> = _drafts.asStateFlow()
+
+    val queues: StateFlow<Map<String, List<QueuedMessage>>> = _queues.asStateFlow()
 
     private val _compacting = MutableStateFlow<Set<String>>(emptySet())
     private val _compactFailures = MutableSharedFlow<CompactFailure>(extraBufferCapacity = 1)
@@ -136,8 +141,42 @@ class ConversationRunner(
     }
 
     suspend fun send(chatId: String, text: String, attached: List<Attachment>, screenNote: String? = null) {
+        if (enqueueIfBusy(chatId, QueuedMessage(UUID.randomUUID().toString(), text.trim(), attached))) return
         chats.appendUserMessage(chatId, text.trim(), attached, systemPrompt.contextNote(withSkillNote(text, screenNote)))
         launchReply(chatId)
+    }
+
+    fun withdraw(chatId: String, messageId: String): QueuedMessage? = synchronized(queueLock) {
+        val queued = _queues.value[chatId].orEmpty()
+        val message = queued.firstOrNull { it.id == messageId } ?: return null
+        setQueue(chatId, queued - message)
+        message
+    }
+
+    private fun enqueueIfBusy(chatId: String, message: QueuedMessage): Boolean = synchronized(queueLock) {
+        if (!jobs.containsKey(chatId)) return false
+        setQueue(chatId, _queues.value[chatId].orEmpty() + message)
+        true
+    }
+
+    private fun takeQueue(chatId: String, release: Job? = null): List<QueuedMessage> = synchronized(queueLock) {
+        val queued = _queues.value[chatId].orEmpty()
+        if (queued.isNotEmpty()) setQueue(chatId, emptyList()) else if (release != null) jobs.remove(chatId, release)
+        queued
+    }
+
+    private fun setQueue(chatId: String, messages: List<QueuedMessage>) =
+        _queues.update { if (messages.isEmpty()) it - chatId else it + (chatId to messages) }
+
+    private suspend fun appendQueued(chatId: String, queued: List<QueuedMessage>) =
+        queued.forEach { chats.appendUserMessage(chatId, it.text, it.attachments, systemPrompt.contextNote(withSkillNote(it.text, null))) }
+
+    private fun deliverQueuedLater(chatId: String, queued: List<QueuedMessage>) {
+        if (queued.isEmpty()) return
+        scope.launch {
+            appendQueued(chatId, queued)
+            launchReply(chatId)
+        }
     }
 
     private suspend fun withSkillNote(text: String, screenNote: String?): String? {
@@ -178,6 +217,7 @@ class ConversationRunner(
             _compactFailures.tryEmit(CompactFailure(chatId, e.message ?: e.javaClass.simpleName))
         } finally {
             _compacting.update { it - chatId }
+            deliverQueuedLater(chatId, takeQueue(chatId))
         }
     }
 
@@ -215,10 +255,18 @@ class ConversationRunner(
         TokenUsage(turns.sumOf { it.content.length } / CHARS_PER_TOKEN, summary.length / CHARS_PER_TOKEN)
 
     fun cancel(chatId: String) {
+        takeQueue(chatId)
         jobs.remove(chatId)?.cancel()
     }
 
+    fun interrupt(chatId: String) {
+        val queued = takeQueue(chatId)
+        jobs.remove(chatId)?.cancel()
+        deliverQueuedLater(chatId, queued)
+    }
+
     suspend fun cancelAndWait(chatId: String) {
+        takeQueue(chatId)
         jobs.remove(chatId)?.cancelAndJoin()
     }
 
@@ -239,6 +287,7 @@ class ConversationRunner(
         val model = resolveModel(chatId, current) ?: return chats.save(errorMessage(chatId, NO_MODEL_SELECTED))
         val agent = current.agents.forChat(chats.chat(chatId)?.agentId)
         val toolSettings = agent.tools(current.tools)
+        val self = currentCoroutineContext()[Job]
         try {
             var failedRound = if (resuming) chats.history(chatId).lastOrNull()?.takeIf(::isFailedRound) else null
             var failures = 0
@@ -252,15 +301,22 @@ class ConversationRunner(
                     is RoundOutcome.Finished -> {
                         failures = 0
                         failedRound = null
-                        if (outcome.draft.toolCalls.isEmpty()) return labelLater(chatId, model, current)
-                        val endsTurn = runTools(chatId, outcome.draft, toolSettings)
-                        if (endsTurn) return
+                        val answered = outcome.draft.toolCalls.isEmpty()
+                        val endsTurn = !answered && runTools(chatId, outcome.draft, toolSettings)
+                        val finishing = answered || endsTurn
+                        val queued = takeQueue(chatId, release = self.takeIf { finishing })
+                        if (queued.isNotEmpty()) {
+                            appendQueued(chatId, queued)
+                        } else if (finishing) {
+                            if (answered) labelLater(chatId, model, current)
+                            return
+                        }
                     }
                 }
             }
         } finally {
-            val self = currentCoroutineContext()[Job]
             _drafts.update { drafts -> if (jobs[chatId].let { it == null || it === self }) drafts - chatId else drafts }
+            deliverQueuedLater(chatId, takeQueue(chatId))
         }
     }
 
@@ -460,6 +516,8 @@ private val ToolOutcome.messageStatus: MessageStatus
     }
 
 enum class ChatActivity { WORKING, NEEDS_INPUT }
+
+data class QueuedMessage(val id: String, val text: String, val attachments: List<Attachment>)
 
 class CompactFailure(val chatId: String, val reason: String)
 

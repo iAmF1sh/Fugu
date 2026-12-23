@@ -54,6 +54,7 @@ import dev.fish.fugu.R
 import dev.fish.fugu.conversation.PromptAnswer
 import dev.fish.fugu.data.settings.PhoneUseSettings
 import dev.fish.fugu.feature.chat.ChatInput
+import dev.fish.fugu.feature.chat.QueueControls
 import dev.fish.fugu.feature.chat.ChatItem
 import dev.fish.fugu.feature.chat.ChatUiState
 import dev.fish.fugu.feature.chat.ReplyPart
@@ -68,6 +69,8 @@ import kotlinx.coroutines.delay
 class PanelActions(
     val onStop: () -> Unit,
     val onSend: (String) -> Unit,
+    val onRecallQueued: (String) -> String?,
+    val onDiscardQueued: (String) -> Unit,
     val onToggleCollapsed: () -> Unit,
     val onMinimize: () -> Unit,
     val onDrag: (Offset) -> Unit,
@@ -139,6 +142,11 @@ fun PhonePanel(
                 focusManager.clearFocus()
             },
             onStop = actions.onStop,
+            queue = QueueControls(
+                items = state.queued,
+                onEdit = { message -> actions.onRecallQueued(message.id)?.let { input = if (input.isBlank()) it else "$input\n$it" } },
+                onCancel = { message -> actions.onDiscardQueued(message.id) },
+            ),
             modifier = Modifier.alpha(opacity.coerceAtLeast(INPUT_MIN_OPACITY)).onFocusChanged { inputFocused = it.hasFocus },
         )
     }

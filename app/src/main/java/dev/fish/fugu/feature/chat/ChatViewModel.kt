@@ -11,6 +11,7 @@ import dev.fish.fugu.conversation.StreamingDraft
 import dev.fish.fugu.conversation.ToolApprovals
 import dev.fish.fugu.conversation.PendingPrompt
 import dev.fish.fugu.conversation.PromptAnswer
+import dev.fish.fugu.conversation.QueuedMessage
 import dev.fish.fugu.conversation.UserPrompts
 import dev.fish.fugu.data.attachments.Attachment
 import dev.fish.fugu.data.attachments.AttachmentStore
@@ -87,6 +88,7 @@ data class ChatUiState(
     val customContextLimit: Int? = null,
     val typing: TypingStyle = TypingStyle(),
     val isStreaming: Boolean = false,
+    val queued: List<QueuedMessage> = emptyList(),
     val pendingAttachments: List<Attachment> = emptyList(),
     val isImporting: Boolean = false,
     val look: ChatLook = ChatLook.Default,
@@ -177,6 +179,7 @@ class ChatViewModel(
             state.copy(messages = if (state.isCompacting) shown + ChatItem.Compaction(COMPACTING_ID, null, null) else shown)
         }
         .combine(offerDismissed) { state, dismissed -> state.withOffer(dismissed) }
+        .combine(runner.queues) { state, queues -> state.copy(queued = queues[state.chatId].orEmpty()) }
         .combine(pending) { state, attached -> state.copy(pendingAttachments = attached.items, isImporting = attached.importing > 0, incognito = incognito) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), ChatUiState(chatId = initialChatId))
 
@@ -435,8 +438,20 @@ class ChatViewModel(
     }
 
     fun stop() {
-        chatId.value?.let(runner::cancel)
+        chatId.value?.let(runner::interrupt)
         stopSpeaking()
+    }
+
+    fun recallQueued(messageId: String): String? {
+        val message = chatId.value?.let { runner.withdraw(it, messageId) } ?: return null
+        pending.update { it.copy(items = message.attachments + it.items) }
+        persistDraft()
+        return message.text
+    }
+
+    fun discardQueued(messageId: String) {
+        val message = chatId.value?.let { runner.withdraw(it, messageId) } ?: return
+        viewModelScope.launch { attachments.delete(message.attachments) }
     }
 
     fun answerPrompt(prompt: PendingPrompt, answer: PromptAnswer) = prompts.answer(prompt.id, answer)
