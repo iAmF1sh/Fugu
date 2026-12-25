@@ -11,7 +11,6 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.offset
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Icon
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
@@ -70,7 +69,7 @@ fun CheckSwitch(checked: Boolean, onCheckedChange: ((Boolean) -> Unit)?, modifie
         onCheckedChange = onCheckedChange,
         modifier = modifier,
         thumbContent = {
-            Icon(
+            AnimatedIcon(
                 if (checked) MaterialSymbols.Rounded.Check else MaterialSymbols.Rounded.Close,
                 contentDescription = null,
                 modifier = Modifier.size(SwitchDefaults.IconSize),

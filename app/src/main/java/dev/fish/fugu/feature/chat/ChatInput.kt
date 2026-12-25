@@ -1,13 +1,10 @@
 package dev.fish.fugu.feature.chat
 
+import dev.fish.fugu.ui.components.AnimatedIcon
 import android.net.Uri
 import androidx.annotation.StringRes
-import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
-import androidx.compose.animation.togetherWith
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -433,12 +430,6 @@ private fun ActionButton(action: ComposerAction, enabled: Boolean, onClick: () -
         ),
         modifier = Modifier.size(ACTION_SIZE),
     ) {
-        AnimatedContent(
-            targetState = action,
-            transitionSpec = { scaleIn() togetherWith scaleOut() },
-            label = "composer-action-icon",
-        ) { shown ->
-            Icon(shown.icon, contentDescription = stringResource(shown.description))
-        }
+        AnimatedIcon(action.icon, contentDescription = stringResource(action.description))
     }
 }
