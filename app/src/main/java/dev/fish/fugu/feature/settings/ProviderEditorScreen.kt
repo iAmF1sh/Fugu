@@ -97,7 +97,12 @@ fun ProviderEditorScreen(providerId: String?, onDone: () -> Unit) {
                     )
                 }
             }
-            CardGroup { headersCard(current.headers, headersOpen, { headersOpen = !headersOpen }) { headers -> viewModel.edit { it.copy(headers = headers) } } }
+            CardGroup {
+                userAgentCard(current.headers.userAgent()) { agent -> viewModel.edit { it.copy(headers = it.headers.withUserAgent(agent)) } }
+                headersCard(current.headers.withoutUserAgent(), headersOpen, { headersOpen = !headersOpen }) { headers ->
+                    viewModel.edit { it.copy(headers = headers.withUserAgent(it.headers.userAgent())) }
+                }
+            }
         }
     }
 }

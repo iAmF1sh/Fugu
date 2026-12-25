@@ -134,6 +134,11 @@
     <string name="provider_title_new">New provider</string>
     <string name="provider_delete">Delete</string>
     <string name="provider_delete_confirm">Delete this provider?</string>
+    <string name="provider_user_agent">User-Agent</string>
+    <string name="provider_user_agent_default">Default</string>
+    <string name="provider_user_agent_custom">Custom</string>
+    <string name="provider_user_agent_custom_label">User-Agent string</string>
+    <string name="provider_user_agent_hint">Some providers only accept known tools. Pick one to send its User-Agent.</string>
     <string name="provider_name">Name</string>
     <string name="provider_base_url" translatable="false">Base URL</string>
     <string name="api_format_openai" translatable="false">OpenAI</string>
