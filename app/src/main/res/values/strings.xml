@@ -1125,6 +1125,12 @@
     <string name="update_prompt_changelog">What\'s new on GitHub</string>
     <string name="update_prompt_install">Update</string>
     <string name="update_prompt_later">Later</string>
+    <string name="update_downloading">Downloading version %1$s. You can switch to other apps, it keeps going.</string>
+    <string name="update_failed">The download didn\'t finish. Check your connection and try again.</string>
+    <string name="update_ready">Version %1$s is downloaded and ready to install.</string>
+    <string name="update_retry">Retry</string>
+    <string name="update_install_now">Install</string>
+    <string name="update_close">Close</string>
     <string name="home_folder_edit">Edit folder</string>
     <string name="home_folders">Folders</string>
     <string name="home_menu">Menu</string>

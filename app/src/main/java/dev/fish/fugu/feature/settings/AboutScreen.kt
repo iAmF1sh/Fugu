@@ -54,10 +54,10 @@ import dev.fish.fugu.ui.components.groupedListColors
 
 @Composable
 fun AboutScreen(onBack: () -> Unit, onSecret: () -> Unit) {
-    val viewModel = appViewModel { AboutViewModel(it.updates) }
+    val viewModel = appViewModel { AboutViewModel(it.updates, it.updateDownloader) }
     val check by viewModel.check.collectAsStateWithLifecycle()
     val context = LocalContext.current
-    val updateUrl = ((check as? UpdateCheck.Done)?.status as? UpdateStatus.Available)?.let { it.apkUrl ?: it.pageUrl }
+    val offer = (check as? UpdateCheck.Done)?.status as? UpdateStatus.Available
     val links = listOf(
         AboutLink(MaterialSymbols.Rounded.Code, R.string.about_source, R.string.about_source_summary, UpdateChecker.REPOSITORY_URL),
         AboutLink(MaterialSymbols.Rounded.Gavel, R.string.about_license, R.string.about_license_summary, "${UpdateChecker.REPOSITORY_URL}/blob/main/LICENSE"),
@@ -72,7 +72,13 @@ fun AboutScreen(onBack: () -> Unit, onSecret: () -> Unit) {
         ) {
             AppIdentity(onSecret, Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 24.dp))
             SegmentedListItem(
-                onClick = { if (updateUrl != null) context.openUrl(updateUrl) else viewModel.checkForUpdates() },
+                onClick = {
+                    when {
+                        offer == null -> viewModel.checkForUpdates()
+                        offer.apkUrl != null -> viewModel.download(offer)
+                        else -> context.openUrl(offer.pageUrl)
+                    }
+                },
                 shapes = ListItemDefaults.segmentedShapes(0, total),
                 colors = groupedListColors(),
                 leadingContent = { ShapeBadge(MaterialSymbols.Rounded.System_update) },
@@ -84,7 +90,7 @@ fun AboutScreen(onBack: () -> Unit, onSecret: () -> Unit) {
                 },
             ) {
                 Text(
-                    stringResource(if (updateUrl != null) R.string.about_update_download else R.string.about_check_updates),
+                    stringResource(if (offer != null) R.string.about_update_download else R.string.about_check_updates),
                     style = MaterialTheme.typography.titleMediumEmphasized,
                 )
             }

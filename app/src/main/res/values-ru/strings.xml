@@ -1125,6 +1125,12 @@
     <string name="update_prompt_changelog">Что нового на GitHub</string>
     <string name="update_prompt_install">Обновить</string>
     <string name="update_prompt_later">Позже</string>
+    <string name="update_downloading">Скачиваю версию %1$s. Можно переключиться на другие приложения, загрузка идёт дальше.</string>
+    <string name="update_failed">Загрузка не завершилась. Проверьте соединение и повторите.</string>
+    <string name="update_ready">Версия %1$s скачана и готова к установке.</string>
+    <string name="update_retry">Повторить</string>
+    <string name="update_install_now">Установить</string>
+    <string name="update_close">Закрыть</string>
     <string name="home_folder_edit">Изменить папку</string>
     <string name="home_folders">Папки</string>
     <string name="home_menu">Меню</string>

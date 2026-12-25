@@ -78,7 +78,7 @@ fun MainScreen(
         scope.launch { drawerState.close() }
         onOpenCollection(filter)
     }
-    val updatePrompt = appViewModel { UpdatePromptViewModel(it.updates, it.settings) }
+    val updatePrompt = appViewModel { UpdatePromptViewModel(it.updates, it.settings, it.updateDownloader) }
     val updateOffer by updatePrompt.offer.collectAsStateWithLifecycle()
     var expanded by rememberSaveable { mutableStateOf(true) }
     val thresholdPx = with(LocalDensity.current) { COLLAPSE_DISTANCE.toPx() }
@@ -102,7 +102,7 @@ fun MainScreen(
 
     BackHandler(enabled = tab != MainTab.CHATS) { open(MainTab.CHATS) }
 
-    updateOffer?.let { UpdatePromptDialog(it, updatePrompt::dismiss) }
+    updateOffer?.let { offer -> UpdatePromptDialog(offer, updatePrompt::dismiss) { updatePrompt.install(offer) } }
 
     CompositionLocalProvider(LocalTabReselects provides reselects) {
         ModalNavigationDrawer(
