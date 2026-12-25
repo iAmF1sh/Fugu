@@ -52,6 +52,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.ui.draw.rotate
+import android.os.SystemClock
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -137,18 +142,33 @@ fun ChatInput(
     val stacked = ComposerStacking.isStacked(settledAt, text) && !isDictating
     var sentText by remember { mutableStateOf<String?>(null) }
     var attachOpen by remember { mutableStateOf(false) }
+    var attachClosedAt by remember { mutableLongStateOf(0L) }
     val leading: (() -> Unit)? = when {
         isDictating -> dictation?.onCancel
-        attachMenu != null -> ({ attachOpen = true })
+        attachMenu != null -> ({
+            if (attachOpen) {
+                attachOpen = false
+            } else if (SystemClock.uptimeMillis() - attachClosedAt > REOPEN_GUARD_MS) {
+                attachOpen = true
+            }
+        })
         else -> onAttach
     }
 
     val leadingButton = @Composable {
         leading?.let { click ->
             Box {
-                LeadingButton(isDictating, attachIcon, click)
+                LeadingButton(isDictating, attachIcon, click, open = attachMenu != null && attachOpen)
                 if (attachMenu != null) {
-                    DropdownMenu(expanded = attachOpen && !isDictating, onDismissRequest = { attachOpen = false }, modifier = Modifier.clickHaptics()) {
+                    DropdownMenu(
+                        expanded = attachOpen && !isDictating,
+                        onDismissRequest = {
+                            attachOpen = false
+                            attachClosedAt = SystemClock.uptimeMillis()
+                        },
+                        modifier = Modifier.clickHaptics(),
+                        properties = PopupProperties(focusable = false),
+                    ) {
                         attachMenu { attachOpen = false }
                     }
                 }
@@ -199,7 +219,7 @@ fun ChatInput(
     var composerWidth by remember { mutableIntStateOf(0) }
     Box(modifier.fillMaxWidth().onSizeChanged { composerWidth = it.width }) {
         Surface(
-            shape = if (stacked || attachments.isNotEmpty() || isImporting) StackedShape else InlineShape,
+            shape = if (stacked || attachments.isNotEmpty() || isImporting || queue?.items?.isNotEmpty() == true) StackedShape else InlineShape,
             color = MaterialTheme.colorScheme.surfaceContainerHigh,
             modifier = Modifier.fillMaxWidth(),
         ) {
@@ -273,15 +293,19 @@ private fun StopButton(onClick: () -> Unit) {
 }
 
 @Composable
-private fun LeadingButton(isDictating: Boolean, attachIcon: ImageVector, onClick: () -> Unit) {
+private fun LeadingButton(isDictating: Boolean, attachIcon: ImageVector, onClick: () -> Unit, open: Boolean) {
+    val turn by animateFloatAsState(if (open) OPEN_TURN else 0f, spring(dampingRatio = 0.7f, stiffness = 420f), label = "attach-turn")
     IconButton(onClick = onClick, shapes = IconButtonDefaults.shapes()) {
         if (isDictating) {
             Icon(MaterialSymbols.Rounded.Close, contentDescription = stringResource(R.string.dictation_cancel))
         } else {
-            Icon(attachIcon, contentDescription = stringResource(R.string.chat_attach_file))
+            Icon(attachIcon, contentDescription = stringResource(R.string.chat_attach_file), modifier = Modifier.rotate(turn))
         }
     }
 }
+
+private const val OPEN_TURN = 45f
+private const val REOPEN_GUARD_MS = 350L
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
