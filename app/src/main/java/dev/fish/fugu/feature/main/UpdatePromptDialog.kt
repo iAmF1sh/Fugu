@@ -13,7 +13,7 @@ import dev.fish.fugu.R
 import dev.fish.fugu.data.updates.UpdateStatus
 
 @Composable
-fun UpdatePromptDialog(offer: UpdateStatus.Available, onDismiss: () -> Unit) {
+fun UpdatePromptDialog(offer: UpdateStatus.Available, onDismiss: () -> Unit, onInstall: () -> Unit) {
     val context = LocalContext.current
     val open = { url: String -> context.startActivity(Intent(Intent.ACTION_VIEW, url.toUri())) }
     AlertDialog(
@@ -26,7 +26,7 @@ fun UpdatePromptDialog(offer: UpdateStatus.Available, onDismiss: () -> Unit) {
             }
         },
         confirmButton = {
-            TextButton(onClick = { open(offer.apkUrl ?: offer.pageUrl); onDismiss() }) { Text(stringResource(R.string.update_prompt_install)) }
+            TextButton(onClick = { if (offer.apkUrl != null) onInstall() else { open(offer.pageUrl); onDismiss() } }) { Text(stringResource(R.string.update_prompt_install)) }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.update_prompt_later)) } },
     )

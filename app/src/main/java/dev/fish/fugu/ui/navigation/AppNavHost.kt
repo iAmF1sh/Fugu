@@ -26,6 +26,7 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import dev.fish.fugu.feature.chat.ChatScreen
 import dev.fish.fugu.feature.main.MainScreen
+import dev.fish.fugu.feature.main.UpdateDownloadDialog
 import dev.fish.fugu.feature.mode.ModeScreen
 import dev.fish.fugu.feature.settings.AgentEditorScreen
 import dev.fish.fugu.feature.settings.AssistantInvokeSettingsScreen
@@ -80,6 +81,7 @@ private fun AppNavGraph(start: Any, chatToOpen: String?, onChatOpened: () -> Uni
     val navController = rememberNavController()
     val backMotion = rememberBackMotion(navController)
     var homeRequest by remember { mutableStateOf<LaunchTarget?>(null) }
+    UpdateDownloadDialog(container.updateDownloader)
     LaunchedEffect(chatToOpen) {
         val chatId = chatToOpen ?: return@LaunchedEffect
         navController.navigate(ChatRoute(chatId)) { popUpTo(HomeRoute) }

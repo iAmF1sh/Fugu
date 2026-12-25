@@ -25,6 +25,7 @@ import dev.fish.fugu.tools.chats.ListChatsTool
 import dev.fish.fugu.tools.chats.ReadChatTool
 import dev.fish.fugu.tools.chats.SearchMessagesTool
 import dev.fish.fugu.data.updates.UpdateChecker
+import dev.fish.fugu.data.updates.UpdateDownloader
 import dev.fish.fugu.data.changes.ChangeRollback
 import dev.fish.fugu.data.changes.FileHistory
 import dev.fish.fugu.data.changes.FileSnapshots
@@ -268,6 +269,7 @@ class AppContainer(context: Context) {
     }
 
     val updates = UpdateChecker(httpClients, BuildConfig.VERSION_NAME)
+    val updateDownloader = UpdateDownloader(appContext, applicationScope, BuildConfig.VERSION_NAME)
 
     val approvals = ToolApprovals()
 
