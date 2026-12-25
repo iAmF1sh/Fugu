@@ -129,6 +129,11 @@
     <string name="provider_title_new">Новый провайдер</string>
     <string name="provider_delete">Удалить</string>
     <string name="provider_delete_confirm">Удалить этого провайдера?</string>
+    <string name="provider_user_agent">User-Agent</string>
+    <string name="provider_user_agent_default">По умолчанию</string>
+    <string name="provider_user_agent_custom">Свой</string>
+    <string name="provider_user_agent_custom_label">Строка User-Agent</string>
+    <string name="provider_user_agent_hint">Некоторые провайдеры принимают только известные инструменты. Выберите один, и его User-Agent будет отправляться.</string>
     <string name="provider_name">Название</string>
     <string name="provider_api_key">API-ключ</string>
     <string name="provider_api_key_extra">Запасной ключ</string>
