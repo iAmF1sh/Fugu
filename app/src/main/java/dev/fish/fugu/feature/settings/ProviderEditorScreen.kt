@@ -17,6 +17,7 @@ import com.composables.icons.materialsymbols.MaterialSymbols
 import com.composables.icons.materialsymbols.rounded.Delete
 import dev.fish.fugu.R
 import dev.fish.fugu.data.settings.ApiFormat
+import dev.fish.fugu.ui.components.DeleteConfirmDialog
 import dev.fish.fugu.ui.components.SaveAction
 import dev.fish.fugu.ui.components.SettingsScaffold
 import dev.fish.fugu.ui.components.appViewModel
@@ -28,6 +29,16 @@ fun ProviderEditorScreen(providerId: String?, onDone: () -> Unit) {
     val isDirty by viewModel.isDirty.collectAsStateWithLifecycle()
     val signIn by viewModel.signIn.collectAsStateWithLifecycle()
     var headersOpen by rememberSaveable { mutableStateOf(false) }
+    var confirmingDelete by rememberSaveable { mutableStateOf(false) }
+
+    if (confirmingDelete) {
+        DeleteConfirmDialog(
+            title = stringResource(R.string.provider_delete_confirm),
+            confirmLabel = stringResource(R.string.provider_delete),
+            onConfirm = { viewModel.delete(onDone) },
+            onDismiss = { confirmingDelete = false },
+        )
+    }
 
     SettingsScaffold(
         title = stringResource(if (form?.isNew == false) R.string.provider_title else R.string.provider_title_new),
@@ -35,7 +46,7 @@ fun ProviderEditorScreen(providerId: String?, onDone: () -> Unit) {
         save = SaveAction(isDirty, form?.canSave == true) { viewModel.save(onDone) },
         actions = {
             if (form?.isNew == false) {
-                IconButton(onClick = { viewModel.delete(onDone) }, shapes = IconButtonDefaults.shapes()) {
+                IconButton(onClick = { confirmingDelete = true }, shapes = IconButtonDefaults.shapes()) {
                     Icon(MaterialSymbols.Rounded.Delete, contentDescription = stringResource(R.string.provider_delete))
                 }
             }

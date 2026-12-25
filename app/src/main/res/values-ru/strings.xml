@@ -128,6 +128,7 @@
     <string name="provider_title">Провайдер</string>
     <string name="provider_title_new">Новый провайдер</string>
     <string name="provider_delete">Удалить</string>
+    <string name="provider_delete_confirm">Удалить этого провайдера?</string>
     <string name="provider_name">Название</string>
     <string name="provider_api_key">API-ключ</string>
     <string name="provider_api_key_extra">Запасной ключ</string>

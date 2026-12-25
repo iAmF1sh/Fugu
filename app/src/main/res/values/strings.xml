@@ -133,6 +133,7 @@
     <string name="provider_title">Provider</string>
     <string name="provider_title_new">New provider</string>
     <string name="provider_delete">Delete</string>
+    <string name="provider_delete_confirm">Delete this provider?</string>
     <string name="provider_name">Name</string>
     <string name="provider_base_url" translatable="false">Base URL</string>
     <string name="api_format_openai" translatable="false">OpenAI</string>
