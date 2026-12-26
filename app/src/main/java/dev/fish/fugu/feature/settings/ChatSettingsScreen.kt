@@ -15,6 +15,7 @@ import com.composables.icons.materialsymbols.rounded.Auto_awesome
 import com.composables.icons.materialsymbols.rounded.Autorenew
 import com.composables.icons.materialsymbols.rounded.Compress
 import com.composables.icons.materialsymbols.rounded.Description
+import com.composables.icons.materialsymbols.rounded.Eco
 import com.composables.icons.materialsymbols.rounded.Data_usage
 import com.composables.icons.materialsymbols.rounded.Numbers
 import com.composables.icons.materialsymbols.rounded.Pie_chart
@@ -25,6 +26,7 @@ import dev.fish.fugu.data.settings.AttachMenuStyle
 import dev.fish.fugu.data.settings.ChatHeaderStyle
 import dev.fish.fugu.data.settings.ChangesStyle
 import dev.fish.fugu.data.settings.ContextDisplay
+import dev.fish.fugu.data.settings.HeaderDecoration
 import dev.fish.fugu.feature.chat.TokenText
 import dev.fish.fugu.ui.components.DropdownOption
 import dev.fish.fugu.ui.components.SectionHeader
@@ -38,6 +40,7 @@ fun ChatSettingsScreen(onBack: () -> Unit) {
     val attachMenus = attachMenuOptions()
     val headerStyles = ChatHeaderStyle.entries.map { DropdownOption(it, stringResource(it.label)) }
     val contextDisplays = ContextDisplay.entries.map { DropdownOption(it, stringResource(it.label)) }
+    val decorations = HeaderDecoration.entries.map { DropdownOption(it, stringResource(it.label)) }
     val changeStyles = ChangesStyle.entries.map { DropdownOption(it, stringResource(it.label)) }
     val compactOffs = stringResource(R.string.chat_compact_suggest_off)
     val compactLimits = COMPACT_LIMITS.map { DropdownOption(it, if (it == 0) compactOffs else TokenText.short(it)) }
@@ -57,6 +60,18 @@ fun ChatSettingsScreen(onBack: () -> Unit) {
                         onSelect = { style -> viewModel.updateChat { it.copy(header = style) } },
                         shape = shape,
                     )
+                }
+                if (current.chat.header == ChatHeaderStyle.COMPACT) {
+                    card { shape ->
+                        MenuCard(
+                            icon = MaterialSymbols.Rounded.Eco,
+                            title = stringResource(R.string.chat_settings_decoration),
+                            options = decorations,
+                            selected = current.chat.decoration,
+                            onSelect = { decoration -> viewModel.updateChat { it.copy(decoration = decoration) } },
+                            shape = shape,
+                        )
+                    }
                 }
                 card { shape ->
                     MenuCard(
@@ -189,6 +204,16 @@ private val ChangesStyle.label: Int
     get() = when (this) {
         ChangesStyle.COMPACT -> R.string.chat_changes_compact
         ChangesStyle.BLOCK -> R.string.chat_changes_block
+    }
+
+@get:StringRes
+private val HeaderDecoration.label: Int
+    get() = when (this) {
+        HeaderDecoration.OFF -> R.string.chat_decoration_off
+        HeaderDecoration.AUTO -> R.string.chat_decoration_auto
+        HeaderDecoration.SNOW -> R.string.chat_decoration_snow
+        HeaderDecoration.LEAVES -> R.string.chat_decoration_leaves
+        HeaderDecoration.PETALS -> R.string.chat_decoration_petals
     }
 
 @get:StringRes
