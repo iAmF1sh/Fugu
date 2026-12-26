@@ -37,6 +37,7 @@ import dev.fish.fugu.data.settings.ChatHeaderStyle
 import dev.fish.fugu.data.settings.ChangesStyle
 import dev.fish.fugu.data.settings.ChatSettings
 import dev.fish.fugu.data.settings.ContextDisplay
+import dev.fish.fugu.data.settings.HeaderDecoration
 import dev.fish.fugu.data.models.ModelCatalog
 import dev.fish.fugu.data.settings.ModelSelection
 import dev.fish.fugu.llm.models.ModelFamily
@@ -82,6 +83,7 @@ data class ChatUiState(
     val showContext: Boolean = false,
     val attachMenu: AttachMenuStyle = AttachMenuStyle.COMPACT,
     val header: ChatHeaderStyle = ChatHeaderStyle.COMPACT,
+    val decoration: HeaderDecoration = HeaderDecoration.OFF,
     val contextDisplay: ContextDisplay = ContextDisplay.NUMBERS,
     val contextTokens: Int? = null,
     val contextLimit: Int = ContextMeter.DEFAULT_LIMIT,
@@ -371,6 +373,7 @@ class ChatViewModel(
         showContext = chat.showContext,
         attachMenu = chat.attachMenu,
         header = chat.header,
+        decoration = chat.decoration,
         contextDisplay = chat.contextDisplay,
         typing = chat.typing,
         compactSuggestAt = chat.compactSuggestAt,
