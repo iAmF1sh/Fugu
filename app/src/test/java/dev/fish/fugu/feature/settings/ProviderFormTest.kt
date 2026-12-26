@@ -2,6 +2,8 @@ package dev.fish.fugu.feature.settings
 
 import dev.fish.fugu.data.settings.ApiFormat
 import dev.fish.fugu.data.settings.ChatGptAuth
+import dev.fish.fugu.data.settings.OpenCodeAuth
+import dev.fish.fugu.data.settings.OpenCodeMode
 import dev.fish.fugu.data.settings.ProviderKey
 import dev.fish.fugu.data.settings.ProviderProfile
 import org.junit.Assert.assertEquals
@@ -148,5 +150,66 @@ class ProviderFormTest {
         assertEquals(ApiFormat.OPENAI, switched.format)
         assertEquals(ApiFormat.OPENAI.defaultBaseUrl, switched.baseUrl)
         assertNull(switched.toProfile(auth).chatGptAuth)
+    }
+
+    @Test
+    fun `opencode works anonymously and drops the key pool`() {
+        val opened = ProviderForm(id = "p", isNew = true, keys = listOf(ProviderKey("k", "sk-1"))).withOpenCode()
+
+        assertEquals("OpenCode", opened.name)
+        assertEquals(ApiFormat.OPENAI, opened.format)
+        assertEquals(OpenCodeAuth.INFERENCE_OPENAI, opened.baseUrl)
+        assertEquals(OpenCodeMode.ANONYMOUS, opened.openCodeAuth?.mode)
+        assertEquals(OpenCodeAuth.DEFAULT_USER_AGENT, opened.headers.userAgent())
+        assertTrue(opened.canSave)
+        val profile = opened.toProfile()
+        assertEquals(OpenCodeAuth.anonymous(), profile.opencodeAuth)
+        assertTrue(profile.keyPool.isEmpty())
+    }
+
+    @Test
+    fun `opencode account needs a sign in and keeps the tokens`() {
+        val account = ProviderForm(id = "p", isNew = true).withOpenCode().withOpenCodeMode(OpenCodeMode.ACCOUNT)
+        assertFalse(account.canSave)
+
+        val auth = OpenCodeAuth(
+            mode = OpenCodeMode.ACCOUNT,
+            accessToken = "acc",
+            refreshToken = "ref",
+            expiresAtMillis = 42L,
+            accountId = "usr-1",
+            email = "dev@example.test",
+        )
+        val signed = account.signedIn(auth)
+        assertTrue(signed.canSave)
+        assertEquals(auth, signed.toProfile().opencodeAuth)
+
+        val out = signed.openCodeSignedOut()
+        assertEquals(OpenCodeAuth.anonymous(), out.openCodeAuth)
+        assertEquals(OpenCodeMode.ANONYMOUS, out.toProfile().opencodeAuth?.mode)
+        assertNull(out.toProfile().opencodeAuth?.accessToken?.takeIf { it.isNotBlank() })
+    }
+
+    @Test
+    fun `leaving opencode drops its tokens and restores the default address`() {
+        val auth = OpenCodeAuth(mode = OpenCodeMode.ACCOUNT, accessToken = "acc", refreshToken = "ref", expiresAtMillis = 42L)
+        val signed = ProviderForm(id = "p", isNew = false, name = "OpenCode").signedIn(auth)
+
+        val switched = signed.withFormat(ApiFormat.ANTHROPIC)
+
+        assertNull(switched.openCodeAuth)
+        assertEquals(ApiFormat.ANTHROPIC, switched.format)
+        assertEquals(ApiFormat.ANTHROPIC.defaultBaseUrl, switched.baseUrl)
+        assertNull(switched.toProfile(storedOpenCodeAuth = auth).opencodeAuth)
+    }
+
+    @Test
+    fun `switching to the chatgpt subscription drops the opencode sign in`() {
+        val auth = OpenCodeAuth(mode = OpenCodeMode.ACCOUNT, accessToken = "acc", refreshToken = "ref", expiresAtMillis = 42L)
+
+        val subscribed = ProviderForm(id = "p", isNew = false, name = "OpenCode").signedIn(auth).withSubscription()
+
+        assertNull(subscribed.openCodeAuth)
+        assertEquals(ChatGptAuth.BASE_URL, subscribed.baseUrl)
     }
 }

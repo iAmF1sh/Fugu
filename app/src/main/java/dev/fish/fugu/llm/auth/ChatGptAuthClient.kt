@@ -28,11 +28,11 @@ import java.io.IOException
 import java.util.Base64
 
 data class DeviceCode(
-    val userCode: String,
-    val verificationUrl: String,
+    override val userCode: String,
+    override val verificationUrl: String,
     val deviceAuthId: String,
     val intervalSeconds: Long,
-)
+) : SignInCode
 
 class ChatGptAuthClient(
     private val httpClients: HttpClientProvider,

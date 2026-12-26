@@ -53,7 +53,14 @@ internal fun FormatCard(
     shape: Shape,
     subscription: Boolean = false,
     onSubscription: (() -> Unit)? = null,
+    openCode: Boolean = false,
+    onOpenCode: (() -> Unit)? = null,
 ) {
+    val current = when {
+        subscription -> FormatChoice.ChatGptSubscription
+        openCode -> FormatChoice.OpenCode
+        else -> FormatChoice.Format(selected)
+    }
     SettingCard(
         icon = MaterialSymbols.Rounded.Api,
         title = stringResource(R.string.provider_format),
@@ -63,9 +70,15 @@ internal fun FormatCard(
         below = {
             OptionDropdown(
                 label = stringResource(R.string.provider_format),
-                options = apiFormatOptions(formats, withSubscription = onSubscription != null),
-                selected = if (subscription) null else selected,
-                onSelect = { format -> if (format == null) onSubscription?.invoke() else onSelect(format) },
+                options = apiFormatOptions(formats, withSpecials = onSubscription != null || onOpenCode != null),
+                selected = current,
+                onSelect = { choice ->
+                    when (choice) {
+                        FormatChoice.ChatGptSubscription -> onSubscription?.invoke()
+                        FormatChoice.OpenCode -> onOpenCode?.invoke()
+                        is FormatChoice.Format -> onSelect(choice.format)
+                    }
+                },
                 modifier = Modifier.fillMaxWidth(),
             )
         },

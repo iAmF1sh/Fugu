@@ -28,7 +28,7 @@ import dev.fish.fugu.ui.components.FormField
 internal class UserAgentPreset(val name: String, val value: String)
 
 internal val USER_AGENT_PRESETS = listOf(
-    UserAgentPreset("opencode", "opencode/latest/1.19.6/cli"),
+    UserAgentPreset("opencode", "opencode/latest/2.6.3/cli"),
     UserAgentPreset("Kilo Code", "kilo/latest/7.8.40/cli"),
     UserAgentPreset("Codex", "codex_cli_rs/0.174.0 (Ubuntu 24.4.0; x86_64) xterm-256color"),
     UserAgentPreset("Claude Code", "claude-cli/2.1.337 (external, cli)"),

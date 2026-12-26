@@ -44,19 +44,19 @@ class ChatCompletionClient(
         val wire = ChatWire.of(provider.format)
         val chat = ChatRequest(model, turns, tools, options)
         val authorized = authorizer.authorize(provider)
-        val signedIn = authorized.chatGptAuth != null
+        val signedIn = authorized.chatGptAuth != null || authorized.opencodeAuth != null
         val keys = if (signedIn) listOf(ProviderKey(NO_KEY_ID, "")) else authorized.keyPool.ifEmpty { listOf(ProviderKey(NO_KEY_ID, "")) }
         val order = if (signedIn) keys else keyPool.rank(authorized.id, keys)
         for ((index, key) in order.withIndex()) {
             var accepted = false
-            val endpoint = ProviderEndpoint(authorized, key.value)
+            val endpoint = ProviderEndpoint(authorized, key.value, options.sessionId)
             val imagesApi = OpenAiImagesWire.handles(authorized, model)
             val request = if (imagesApi) OpenAiImagesWire.request(endpoint, chat) else wire.request(endpoint, chat)
             val call = httpClients.current().newCall(request)
             val trace = StreamTrace()
             try {
                 call.executeCancellable { response ->
-                    if (!response.isSuccessful) throw httpError(response)
+                    if (!response.isSuccessful) throw httpError(response, authorized)
                     trace.onResponse()
                     if (imagesApi) OpenAiImagesWire.events(response.body.string()).forEach { emit(it) } else emitServerSentEvents(response, wire.newStream(), trace) { accepted = true }
                 }
@@ -123,10 +123,11 @@ class ChatCompletionClient(
         return chunk
     }
 
-    private fun httpError(response: Response): ProviderException.Http {
+    private fun httpError(response: Response, provider: ProviderProfile): ProviderException.Http {
         val body = response.body.string()
         val retryAfter = response.header(RETRY_AFTER_HEADER)?.let(::parseRetryAfter)
-        return ProviderException.Http(response.code, "HTTP ${response.code}: ${errorMessageOf(body)}", retryAfter)
+        val openCode = provider.opencodeAuth?.let { OpenCodeErrors.classify(response.code, body, it.isAccount) }
+        return ProviderException.Http(response.code, "HTTP ${response.code}: ${errorMessageOf(body)}", retryAfter, openCode)
     }
 
     /** Parses both forms of `Retry-After`: a number of seconds, or an HTTP date. */
