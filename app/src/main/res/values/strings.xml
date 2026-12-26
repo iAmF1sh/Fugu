@@ -306,10 +306,10 @@
     <string name="chat_error_network_stalled">The server sent nothing for too long (%1$s). The model may still be thinking: retry, or pick a faster model.</string>
     <string name="chat_error_network_insecure">The secure connection to the server failed (%1$s). Check the provider address and the server certificate.</string>
     <string name="chat_error_empty_response">The model returned an empty response</string>
-    <string name="chat_error_opencode_free_limit">Free OpenCode models only answer the official OpenCode app: it fingerprints its client and refuses other apps. Use a paid model with a workspace balance, OpenCode Go, or another provider.</string>
+    <string name="chat_error_opencode_free_limit">Free OpenCode models only answer the official OpenCode app. Pick a paid model with a workspace balance or OpenCode Go.</string>
     <string name="chat_error_opencode_go_limit">The OpenCode Go limit for this account is spent. Wait for the next billing period or switch the plan.</string>
     <string name="chat_error_opencode_budget">The OpenCode workspace has a budget or credit limit reached. Raise the limit or top up the balance.</string>
-    <string name="chat_error_opencode_free_only">Free OpenCode models only work inside the OpenCode app. Pick a paid model or sign in to an OpenCode account.</string>
+    <string name="chat_error_opencode_free_only">Free OpenCode models only work inside the OpenCode app. Pick a paid model with a workspace balance or OpenCode Go.</string>
     <string name="chat_error_opencode_sign_in">OpenCode sign in has expired. Sign in to your account again.</string>
     <string name="chat_tool_arguments">Arguments</string>
     <string name="chat_tool_result">Result</string>
@@ -1179,13 +1179,8 @@
     <string name="chatgpt_open_page">Open page</string>
     <string name="chatgpt_cancel">Cancel</string>
     <string name="chatgpt_sign_in_failed">Could not sign in</string>
-    <string name="opencode_mode_title">OpenCode access</string>
-    <string name="opencode_mode_anonymous">Anonymous</string>
-    <string name="opencode_mode_account">Account</string>
-    <string name="opencode_mode_anonymous_summary">Free models without an account. OpenCode lets only its own app use them, so most replies are refused; paid models need an OpenCode account with a balance or OpenCode Go.</string>
-    <string name="opencode_mode_account_summary">Sign in to OpenCode Console to use the models of your workspace and plan</string>
     <string name="opencode_sign_in_title">Sign in to OpenCode</string>
-    <string name="opencode_sign_in_summary">Uses the models of your OpenCode Console workspace instead of a key</string>
+    <string name="opencode_sign_in_summary">Use the models of your OpenCode Console workspace instead of a key. Free models only work inside the OpenCode app, so a workspace balance or OpenCode Go is needed.</string>
     <string name="opencode_signed_in">Signed in</string>
     <string name="opencode_sign_out">Sign out</string>
     <string name="opencode_code_hint">Enter this code on the page</string>

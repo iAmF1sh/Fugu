@@ -7,7 +7,6 @@ import dev.fish.fugu.data.settings.ApiFormat
 import dev.fish.fugu.data.settings.ChatGptAuth
 import dev.fish.fugu.data.settings.HeaderEntry
 import dev.fish.fugu.data.settings.OpenCodeAuth
-import dev.fish.fugu.data.settings.OpenCodeMode
 import dev.fish.fugu.data.settings.ProviderKey
 import dev.fish.fugu.data.settings.ProviderProfile
 import dev.fish.fugu.data.settings.SettingsRepository
@@ -37,35 +36,35 @@ data class ProviderForm(
     val openCodeAuth: OpenCodeAuth? = null,
     val authChanged: Boolean = false,
     val subscription: Boolean = false,
+    val openCode: Boolean = false,
 ) {
-    val openCode: Boolean get() = openCodeAuth != null
-
     /** The profile signs in with a token rather than an API key, so the key pool does not apply. */
     val tokenAuth: Boolean get() = subscription || openCode
 
     fun withFormat(next: ApiFormat): ProviderForm {
         val switched = copy(format = next, subscription = false, baseUrl = next.adoptBaseUrl(baseUrl.takeUnless { tokenAuth }.orEmpty()))
-        return if (chatGptAuth != null || openCodeAuth != null) switched.signedOut() else switched
+        return if (chatGptAuth != null || openCode) switched.signedOut() else switched
     }
 
     fun withSubscription() = copy(
         format = ApiFormat.OPENAI_RESPONSES,
         subscription = true,
+        openCode = false,
         openCodeAuth = null,
-        authChanged = authChanged || openCodeAuth != null,
+        authChanged = authChanged || openCode,
         baseUrl = ChatGptAuth.BASE_URL,
         name = name.ifBlank { CHATGPT_NAME },
     )
 
     fun signedIn(auth: ChatGptAuth) = withSubscription().copy(chatGptAuth = auth, authChanged = true)
 
-    /** OpenCode works anonymously out of the box; an account adds its Console sign in. */
+    /** OpenCode is a Console sign in, like the ChatGPT subscription: no key, no anonymous mode. */
     fun withOpenCode() = copy(
         format = ApiFormat.OPENAI,
         subscription = false,
         chatGptAuth = null,
-        openCodeAuth = openCodeAuth ?: OpenCodeAuth.anonymous(),
-        authChanged = authChanged || chatGptAuth != null || openCodeAuth == null,
+        openCode = true,
+        authChanged = authChanged || chatGptAuth != null || !openCode,
         baseUrl = OpenCodeAuth.INFERENCE_OPENAI,
         name = name.ifBlank { OPENCODE_NAME },
         headers = headers.withUserAgent(headers.userAgent() ?: OpenCodeAuth.DEFAULT_USER_AGENT),
@@ -73,19 +72,11 @@ data class ProviderForm(
 
     fun signedIn(auth: OpenCodeAuth) = withOpenCode().copy(openCodeAuth = auth, authChanged = true)
 
-    /** Switching back to anonymous drops the account tokens: they are useless in that mode. */
-    fun withOpenCodeMode(mode: OpenCodeMode) = withOpenCode().copy(
-        openCodeAuth = if (mode == OpenCodeMode.ANONYMOUS) OpenCodeAuth.anonymous() else (openCodeAuth?.copy(mode = mode) ?: OpenCodeAuth(mode = mode)),
-        authChanged = true,
-    )
-
-    fun openCodeSignedOut() = withOpenCode().copy(
-        openCodeAuth = OpenCodeAuth.anonymous(),
-        authChanged = true,
-    )
+    fun openCodeSignedOut() = withOpenCode().copy(openCodeAuth = null, authChanged = true)
 
     fun signedOut() = copy(
         chatGptAuth = null,
+        openCode = false,
         openCodeAuth = null,
         authChanged = true,
         baseUrl = if (subscription) ChatGptAuth.BASE_URL else format.defaultBaseUrl,
@@ -96,7 +87,7 @@ data class ProviderForm(
 
     val canSave: Boolean
         get() = name.isNotBlank() && baseUrl.isNotBlank() && baseUrlError == null &&
-            (!subscription || chatGptAuth != null) && (openCodeAuth?.isAccount != true || openCodeAuth?.isSignedIn == true)
+            (!subscription || chatGptAuth != null) && (!openCode || openCodeAuth?.isSignedIn == true)
 
     /** The first key has its own field, so [keys] always holds at least one element. */
     val primaryKey: String
@@ -152,6 +143,7 @@ data class ProviderForm(
                 chatGptAuth = profile.chatGptAuth,
                 openCodeAuth = profile.opencodeAuth,
                 subscription = profile.chatGptAuth != null,
+                openCode = profile.opencodeAuth != null,
             )
         }
     }
@@ -242,11 +234,6 @@ class ProviderEditorViewModel(
         _openCodeSignIn.value = SignInState.Idle
         appScope.launch { auth?.let { openCodeAuth.revoke(it) } }
         draft.edit { it.openCodeSignedOut() }
-    }
-
-    fun setOpenCodeMode(mode: OpenCodeMode) {
-        if (mode == OpenCodeMode.ANONYMOUS) cancelOpenCodeSignIn()
-        draft.edit { it.withOpenCodeMode(mode) }
     }
 
     fun addKey() = draft.edit { it.addKey(settings.newProviderId()) }

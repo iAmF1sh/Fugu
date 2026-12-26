@@ -63,20 +63,6 @@ class OpenCodeCatalogTest {
     """.trimIndent()
 
     @Test
-    fun `anonymous catalog keeps only free chat completions models`() {
-        val models = OpenCodeCatalog.freeModels(parse(publicList))
-
-        assertEquals(listOf("big-pickle", "mimo-v2.6-flash-free"), models.map { it.id })
-        val big = models.first { it.id == "big-pickle" }
-        assertEquals(200000, big.contextLength)
-        assertEquals(true, big.reasoning)
-        assertEquals(true, big.toolUse)
-        assertEquals(listOf(ReasoningEffort.LOW, ReasoningEffort.HIGH), big.reasoningEfforts)
-        assertEquals("Big Pickle", big.displayName)
-        assertEquals(true, models.first { it.id == "mimo-v2.6-flash-free" }.vision)
-    }
-
-    @Test
     fun `account catalog unfolds providers and leaves out free and non chat models`() {
         val models = OpenCodeCatalog.accountModels(parse(consoleList))
 
@@ -91,5 +77,15 @@ class OpenCodeCatalogTest {
 
         assertEquals(listOf("kimi-k3"), models.map { it.id })
         assertTrue(models.none { it.id.endsWith("-free") })
+    }
+
+    @Test
+    fun `a paid chat model of the inference list keeps its context and prices`() {
+        val kimi = OpenCodeCatalog.accountModels(parse(publicList)).first { it.id == "kimi-k3" }
+
+        assertEquals(1000000, kimi.contextLength)
+        assertEquals("Kimi K3", kimi.displayName)
+        assertEquals(3.0, kimi.pricing?.inputPerMillion ?: 0.0, 0.0)
+        assertEquals(15.0, kimi.pricing?.outputPerMillion ?: 0.0, 0.0)
     }
 }

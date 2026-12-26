@@ -51,19 +51,15 @@ class ModelCatalogClient(
 
     private fun parseList(body: String, withDetails: Boolean): List<ModelInfo> = ModelInfoParser.parseList(json.parseToJsonElement(body), withDetails)
 
-    /** Anonymous profiles see the free public models; accounts see the paid ones their workspace can call. */
+    /** An account sees the paid models its workspace can call, from the Console list or a keyed inference list. */
     private suspend fun openCodeModels(provider: ProviderProfile, auth: OpenCodeAuth): List<ModelInfo> = try {
         val endpoint = ProviderEndpoint(provider)
-        if (auth.isAccount) {
-            val console = try {
-                fetch(consoleModelsRequest(endpoint, auth))
-            } catch (e: ProviderException.Http) {
-                null
-            }
-            if (console != null) OpenCodeCatalog.accountModels(parse(console)) else OpenCodeCatalog.accountModels(parse(fetch(inferenceModelsRequest(endpoint))))
-        } else {
-            OpenCodeCatalog.freeModels(parse(fetch(inferenceModelsRequest(endpoint))))
+        val console = try {
+            fetch(consoleModelsRequest(endpoint, auth))
+        } catch (e: ProviderException.Http) {
+            null
         }
+        if (console != null) OpenCodeCatalog.accountModels(parse(console)) else OpenCodeCatalog.accountModels(parse(fetch(inferenceModelsRequest(endpoint))))
     } catch (e: IOException) {
         throw ProviderException.Network(e)
     } catch (e: SerializationException) {

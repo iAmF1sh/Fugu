@@ -3,7 +3,6 @@ package dev.fish.fugu.llm
 import dev.fish.fugu.data.settings.ApiFormat
 import dev.fish.fugu.data.settings.NetworkSettings
 import dev.fish.fugu.data.settings.OpenCodeAuth
-import dev.fish.fugu.data.settings.OpenCodeMode
 import dev.fish.fugu.data.settings.ProviderProfile
 import dev.fish.fugu.net.HttpClientProvider
 import kotlinx.coroutines.flow.flowOf
@@ -53,22 +52,9 @@ class OpenCodeCatalogClientTest {
     }}}"""
 
     @Test
-    fun `anonymous catalog comes from the public inference list and keeps free models only`() = runTest {
-        server.enqueue(json(publicList))
-
-        val models = client.listModels(provider(OpenCodeAuth.anonymous()))
-
-        assertEquals(listOf("big-pickle"), models)
-        val request = server.takeRequest()
-        assertEquals("/inference/v1/models", request.url.encodedPath)
-        assertEquals("Bearer public", request.headers["Authorization"])
-        assertEquals(OpenCodeAuth.DEFAULT_USER_AGENT, request.headers["User-Agent"])
-    }
-
-    @Test
     fun `account catalog comes from the console list with its token and workspace`() = runTest {
         server.enqueue(json(consoleList))
-        val auth = OpenCodeAuth(mode = OpenCodeMode.ACCOUNT, accessToken = "acc-1", refreshToken = "ref", expiresAtMillis = Long.MAX_VALUE, orgId = "org_a")
+        val auth = OpenCodeAuth(accessToken = "acc-1", refreshToken = "ref", expiresAtMillis = Long.MAX_VALUE, orgId = "org_a")
 
         val models = client.listModels(provider(auth))
 
@@ -83,7 +69,7 @@ class OpenCodeCatalogClientTest {
     fun `account falls back to the keyed inference list when the console list is refused`() = runTest {
         server.enqueue(MockResponse.Builder().code(403).body("""{"_tag":"Forbidden"}""").build())
         server.enqueue(json(publicList))
-        val auth = OpenCodeAuth(mode = OpenCodeMode.ACCOUNT, accessToken = "acc-1", refreshToken = "ref", expiresAtMillis = Long.MAX_VALUE)
+        val auth = OpenCodeAuth(accessToken = "acc-1", refreshToken = "ref", expiresAtMillis = Long.MAX_VALUE)
 
         val models = client.listModels(provider(auth))
 

@@ -2,7 +2,6 @@ package dev.fish.fugu.llm.auth
 
 import dev.fish.fugu.data.settings.NetworkSettings
 import dev.fish.fugu.data.settings.OpenCodeAuth
-import dev.fish.fugu.data.settings.OpenCodeMode
 import dev.fish.fugu.llm.ProviderException
 import dev.fish.fugu.net.HttpClientProvider
 import kotlinx.coroutines.flow.flowOf
@@ -86,7 +85,6 @@ class OpenCodeAuthClientTest {
         val auth = client.awaitSignIn(code)
 
         assertEquals(listOf(5_000L, 5_000L, 10_000L), delays)
-        assertEquals(OpenCodeMode.ACCOUNT, auth.mode)
         assertEquals("acc-1", auth.accessToken)
         assertEquals("ref-1", auth.refreshToken)
         assertEquals("usr-1", auth.accountId)
@@ -138,7 +136,6 @@ class OpenCodeAuthClientTest {
     fun `refresh rotates tokens and keeps the org`() = runTest {
         server.enqueue(json(body = """{"access_token":"acc-2","refresh_token":"ref-2","expires_in":120,"org_id":null}"""))
         val previous = OpenCodeAuth(
-            mode = OpenCodeMode.ACCOUNT,
             accessToken = "acc-1",
             refreshToken = "ref-1",
             expiresAtMillis = 5L,
@@ -167,7 +164,7 @@ class OpenCodeAuthClientTest {
         server.enqueue(json(code = 400, body = """{"error":"invalid_grant"}"""))
 
         try {
-            client.refresh(OpenCodeAuth(mode = OpenCodeMode.ACCOUNT, accessToken = "a", refreshToken = "r"))
+            client.refresh(OpenCodeAuth(accessToken = "a", refreshToken = "r"))
             fail("expected a sign in error")
         } catch (e: ProviderException.InvalidConfiguration) {
             assertEquals(OpenCodeAuthClient.SESSION_EXPIRED, e.message)
@@ -178,7 +175,7 @@ class OpenCodeAuthClientTest {
     fun `revoke posts the refresh token as a form`() = runTest {
         server.enqueue(json(body = "{}"))
 
-        client.revoke(OpenCodeAuth(mode = OpenCodeMode.ACCOUNT, accessToken = "a", refreshToken = "r"))
+        client.revoke(OpenCodeAuth(accessToken = "a", refreshToken = "r"))
 
         val request = server.takeRequest()
         assertEquals("/console/auth/oauth/revoke", request.url.encodedPath)

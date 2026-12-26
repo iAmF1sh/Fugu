@@ -282,10 +282,10 @@
     <string name="chat_error_network_stalled">Сервер слишком долго молчал (%1$s). Возможно, модель ещё думает: повторите или выберите модель побыстрее.</string>
     <string name="chat_error_network_insecure">Не удалось установить защищённое соединение с сервером (%1$s). Проверьте адрес провайдера и сертификат сервера.</string>
     <string name="chat_error_empty_response">Модель вернула пустой ответ</string>
-    <string name="chat_error_opencode_free_limit">Бесплатные модели OpenCode отвечают только официальному приложению OpenCode: оно узнаёт свой клиент и отказывает другим. Возьмите платную модель с балансом воркспейса, OpenCode Go или другого провайдера.</string>
+    <string name="chat_error_opencode_free_limit">Бесплатные модели OpenCode отвечают только официальному приложению OpenCode. Возьмите платную модель с балансом воркспейса или OpenCode Go.</string>
     <string name="chat_error_opencode_go_limit">Лимит тарифа OpenCode Go у аккаунта израсходован. Дождитесь нового расчётного периода или смените тариф.</string>
     <string name="chat_error_opencode_budget">Достигнут лимит бюджета или кредитов воркспейса OpenCode. Поднимите лимит или пополните баланс.</string>
-    <string name="chat_error_opencode_free_only">Бесплатные модели OpenCode работают только внутри приложения OpenCode. Выберите платную модель или войдите в аккаунт OpenCode.</string>
+    <string name="chat_error_opencode_free_only">Бесплатные модели OpenCode работают только внутри приложения OpenCode. Выберите платную модель с балансом воркспейса или OpenCode Go.</string>
     <string name="chat_error_opencode_sign_in">Вход в OpenCode истёк. Войдите в аккаунт заново.</string>
     <string name="chat_tool_arguments">Аргументы</string>
     <string name="chat_tool_result">Результат</string>
@@ -1178,13 +1178,8 @@
     <string name="chatgpt_open_page">Открыть страницу</string>
     <string name="chatgpt_cancel">Отмена</string>
     <string name="chatgpt_sign_in_failed">Не удалось войти</string>
-    <string name="opencode_mode_title">Доступ к OpenCode</string>
-    <string name="opencode_mode_anonymous">Анонимно</string>
-    <string name="opencode_mode_account">Аккаунт</string>
-    <string name="opencode_mode_anonymous_summary">Бесплатные модели без аккаунта. OpenCode разрешает их только своему приложению, поэтому большинство ответов отклоняется; платным моделям нужен аккаунт OpenCode с балансом или OpenCode Go.</string>
-    <string name="opencode_mode_account_summary">Вход в OpenCode Console открывает модели вашего воркспейса и тарифа</string>
     <string name="opencode_sign_in_title">Войти в OpenCode</string>
-    <string name="opencode_sign_in_summary">Модели вашего воркспейса OpenCode Console вместо ключа</string>
+    <string name="opencode_sign_in_summary">Модели вашего воркспейса OpenCode Console вместо ключа. Бесплатные модели работают только внутри приложения OpenCode, поэтому нужен баланс воркспейса или OpenCode Go.</string>
     <string name="opencode_signed_in">Вход выполнен</string>
     <string name="opencode_sign_out">Выйти</string>
     <string name="opencode_code_hint">Введите этот код на странице</string>

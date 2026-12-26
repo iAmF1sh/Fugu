@@ -32,7 +32,7 @@ class SecretFieldsTest {
 
     @Test
     fun openCodeTokensAreStrippedAndRestored() {
-        val providers = """[{"id":"oc","name":"OpenCode","opencodeAuth":{"mode":"ACCOUNT","accessToken":"oc-access","refreshToken":"oc-refresh","expiresAtMillis":42,"accountId":"usr-1","email":"dev@example.test","orgId":"org_a","orgName":"Alpha"}}]"""
+        val providers = """[{"id":"oc","name":"OpenCode","opencodeAuth":{"accessToken":"oc-access","refreshToken":"oc-refresh","expiresAtMillis":42,"accountId":"usr-1","email":"dev@example.test","orgId":"org_a","orgName":"Alpha"}}]"""
         val stripped = SecretFields.strip(providers)
         assertFalse("oc-access" in stripped || "oc-refresh" in stripped)
         assertEquals(true, "dev@example.test" in stripped && "org_a" in stripped)

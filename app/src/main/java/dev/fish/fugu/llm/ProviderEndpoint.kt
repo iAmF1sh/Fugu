@@ -64,10 +64,10 @@ class ProviderEndpoint(
             .header("originator", ORIGINATOR)
             .header("OpenAI-Beta", RESPONSES_BETA)
 
-        /** Anonymous access uses the public bearer token; an account adds its workspace and session. */
+        /** An account request carries its access token, its workspace and the chat session. */
         fun Request.Builder.openCodeHeaders(auth: OpenCodeAuth, sessionId: String?): Request.Builder {
             header("Authorization", "Bearer ${auth.bearerToken()}")
-            if (auth.isAccount) auth.orgId?.takeIf { it.isNotBlank() }?.let { header(ORG_HEADER, it) }
+            auth.orgId?.takeIf { it.isNotBlank() }?.let { header(ORG_HEADER, it) }
             sessionId?.takeIf { it.isNotBlank() }?.let { header(SESSION_HEADER, it) }
             return this
         }

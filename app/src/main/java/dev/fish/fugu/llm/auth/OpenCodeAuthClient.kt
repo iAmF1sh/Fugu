@@ -1,7 +1,6 @@
 package dev.fish.fugu.llm.auth
 
 import dev.fish.fugu.data.settings.OpenCodeAuth
-import dev.fish.fugu.data.settings.OpenCodeMode
 import dev.fish.fugu.llm.ProviderException
 import dev.fish.fugu.llm.wire.JSON_MEDIA_TYPE
 import dev.fish.fugu.llm.wire.int
@@ -120,7 +119,6 @@ class OpenCodeAuthClient(
         val org = chooseOrg(orgs, orgId)
         if (orgId != null && org == null) throw malformed()
         return OpenCodeAuth(
-            mode = OpenCodeMode.ACCOUNT,
             accessToken = accessToken,
             refreshToken = tokens.text("refresh_token") ?: throw malformed(),
             expiresAtMillis = clock() + (tokens.int("expires_in") ?: DEFAULT_LIFETIME_SECONDS) * MILLIS_PER_SECOND,
@@ -135,7 +133,6 @@ class OpenCodeAuthClient(
         val accessToken = tokens.text("access_token") ?: throw malformed()
         val orgId = tokens.text("org_id") ?: previous.orgId
         return previous.copy(
-            mode = OpenCodeMode.ACCOUNT,
             accessToken = accessToken,
             refreshToken = tokens.text("refresh_token") ?: previous.refreshToken,
             expiresAtMillis = clock() + (tokens.int("expires_in") ?: DEFAULT_LIFETIME_SECONDS) * MILLIS_PER_SECOND,

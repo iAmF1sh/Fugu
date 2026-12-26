@@ -40,14 +40,14 @@ object OpenCodeErrors {
     private const val OPENCODE = "opencode"
     private val FREE_ONLY_MARKERS = listOf("from within opencode", "free-tier chat models")
 
-    fun classify(code: Int, body: String, account: Boolean): OpenCodeFailure? {
+    fun classify(code: Int, body: String): OpenCodeFailure? {
         val parsed = parse(body)
         return when (errorType(parsed)) {
             FREE_USAGE -> OpenCodeFailure.FREE_LIMIT
             GO_USAGE -> OpenCodeFailure.GO_LIMIT
             BUDGET_LIMIT, CREDIT_LIMIT -> OpenCodeFailure.BUDGET
             else -> when {
-                code == HTTP_UNAUTHORIZED && account -> OpenCodeFailure.SIGN_IN
+                code == HTTP_UNAUTHORIZED -> OpenCodeFailure.SIGN_IN
                 code == HTTP_FORBIDDEN && freeModelsOnly(parsed) -> OpenCodeFailure.FREE_MODELS_ONLY
                 // A paid model on an empty workspace balance answers 402 with a plain message.
                 code == HTTP_PAYMENT_REQUIRED -> OpenCodeFailure.BUDGET

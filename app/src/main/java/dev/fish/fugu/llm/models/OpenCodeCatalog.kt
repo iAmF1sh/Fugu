@@ -24,16 +24,9 @@ object OpenCodeCatalog {
     private const val CHAT_TYPE = "chat"
     private const val INFERENCE_BASE = "https://opencode.ai/inference/openai/v1"
 
-    /** Free chat models of the public catalog, the only ones an anonymous request may call. */
-    fun freeModels(root: JsonElement): List<ModelInfo> = entriesOf(root)
-        .filter { isChat(it) && isFree(it) }
-        .mapNotNull(::modelOf)
-        .distinctBy { it.id }
-        .sortedBy { it.id }
-
     /**
      * Every paid chat model the workspace can call, from the Console list or an inference list
-     * requested with a key. Free ones are left out: other clients are refused them anyway.
+     * requested with a key. Free ones are left out: OpenCode serves them only to its own app.
      */
     fun accountModels(root: JsonElement): List<ModelInfo> = when (root) {
         is JsonObject -> if ("data" in root) publicEntries(root) else consoleEntries(root)
@@ -46,12 +39,6 @@ object OpenCodeCatalog {
 
     private fun publicEntries(root: JsonObject): List<JsonObject> =
         (root["data"] as? JsonArray).orEmpty().mapNotNull { it as? JsonObject }
-
-    private fun entriesOf(root: JsonElement): List<JsonObject> = when (root) {
-        is JsonArray -> root.mapNotNull { it as? JsonObject }
-        is JsonObject -> publicEntries(root)
-        else -> emptyList()
-    }
 
     private fun consoleEntries(root: JsonObject): List<JsonObject> = root.values
         .mapNotNull { it as? JsonObject }

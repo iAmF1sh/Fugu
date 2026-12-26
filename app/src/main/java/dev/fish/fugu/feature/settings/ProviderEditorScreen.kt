@@ -83,19 +83,16 @@ fun ProviderEditorScreen(providerId: String?, onDone: () -> Unit) {
                         )
                     }
                 }
-                current.openCodeAuth?.let { auth ->
-                    card("opencode-mode") { shape -> OpenCodeModeCard(auth, viewModel::setOpenCodeMode, shape) }
-                    if (auth.isAccount) {
-                        card("opencode-sign-in") { shape ->
-                            OpenCodeSignInCard(
-                                auth = auth,
-                                state = openCodeSignIn,
-                                onSignIn = viewModel::startOpenCodeSignIn,
-                                onCancel = viewModel::cancelOpenCodeSignIn,
-                                onSignOut = viewModel::openCodeSignOut,
-                                shape = shape,
-                            )
-                        }
+                if (current.openCode) {
+                    card("opencode-sign-in") { shape ->
+                        OpenCodeSignInCard(
+                            auth = current.openCodeAuth,
+                            state = openCodeSignIn,
+                            onSignIn = viewModel::startOpenCodeSignIn,
+                            onCancel = viewModel::cancelOpenCodeSignIn,
+                            onSignOut = viewModel::openCodeSignOut,
+                            shape = shape,
+                        )
                     }
                 }
                 card { shape ->

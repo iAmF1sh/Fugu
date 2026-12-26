@@ -38,7 +38,7 @@ class ChatGptTokenAuthorizer(
     }
 }
 
-/** Renews the OpenCode Console token shortly before it expires; anonymous profiles need nothing. */
+/** Renews the OpenCode Console token shortly before it expires. */
 class OpenCodeTokenAuthorizer(
     private val settings: SettingsRepository,
     private val authClient: OpenCodeAuthClient,

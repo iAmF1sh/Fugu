@@ -126,7 +126,7 @@ class ChatCompletionClient(
     private fun httpError(response: Response, provider: ProviderProfile): ProviderException.Http {
         val body = response.body.string()
         val retryAfter = response.header(RETRY_AFTER_HEADER)?.let(::parseRetryAfter)
-        val openCode = provider.opencodeAuth?.let { OpenCodeErrors.classify(response.code, body, it.isAccount) }
+        val openCode = provider.opencodeAuth?.let { OpenCodeErrors.classify(response.code, body) }
         return ProviderException.Http(response.code, "HTTP ${response.code}: ${errorMessageOf(body)}", retryAfter, openCode)
     }
 
