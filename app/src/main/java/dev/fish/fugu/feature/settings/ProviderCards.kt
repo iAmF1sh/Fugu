@@ -48,7 +48,7 @@ import dev.fish.fugu.ui.text.asString
 internal fun FormatCard(
     formats: List<ApiFormat>,
     selected: ApiFormat,
-    hint: String,
+    hint: String?,
     onSelect: (ApiFormat) -> Unit,
     shape: Shape,
     subscription: Boolean = false,

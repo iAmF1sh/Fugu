@@ -10,6 +10,7 @@ import com.composables.icons.materialsymbols.rounded.Mic
 import com.composables.icons.materialsymbols.rounded.Record_voice_over
 import dev.fish.fugu.R
 import dev.fish.fugu.data.settings.ApiFormat
+import dev.fish.fugu.data.settings.VoicePurpose
 import dev.fish.fugu.feature.models.OptionPickerSheet
 import dev.fish.fugu.feature.models.PickerOption
 import dev.fish.fugu.feature.models.PickerPage
@@ -22,6 +23,7 @@ internal enum class VoiceSheetTab { RECOGNITION, SPEECH, VOICE }
 @Composable
 internal fun VoiceProviderSheet(
     initial: VoiceSheetTab,
+    purpose: VoicePurpose,
     form: VoiceProviderForm,
     models: Loaded<ModelInfo>,
     voices: Loaded<SpeechVoice>,
@@ -78,9 +80,12 @@ internal fun VoiceProviderSheet(
         onPick = { option -> onEdit { it.withVoice(option) } },
     )
     val pages = buildList {
-        if (form.format.hasVoiceModels) add(VoiceSheetTab.RECOGNITION to recognitionTab)
-        if (form.format.hasVoiceModels) add(VoiceSheetTab.SPEECH to speechTab)
-        add(VoiceSheetTab.VOICE to voiceTab)
+        if (purpose == VoicePurpose.RECOGNITION) {
+            add(VoiceSheetTab.RECOGNITION to recognitionTab)
+        } else {
+            if (form.format.hasVoiceModels) add(VoiceSheetTab.SPEECH to speechTab)
+            add(VoiceSheetTab.VOICE to voiceTab)
+        }
     }
     OptionPickerSheet(
         tabs = pages.map { it.second },

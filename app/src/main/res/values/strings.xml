@@ -49,6 +49,12 @@
     <string name="agent_tools_hint">Changes here apply to this agent only. Tools you leave alone follow the Tools tab.</string>
     <string name="agent_tools_follow">Follow the Tools tab</string>
     <string name="agent_delete">Delete agent</string>
+    <string name="agent_page_mcp">MCP and skills</string>
+    <string name="agent_edit_name">Rename agent</string>
+    <string name="agent_delete_confirm">Delete this agent?</string>
+    <string name="agent_delete_sure">Delete for good?</string>
+    <string name="agent_delete_sure_body">This can\'t be undone. The agent\'s look, prompt and tool settings will be lost.</string>
+    <string name="agent_delete_yes">Yes, delete</string>
     <string name="agent_name">Agent name</string>
     <string name="agent_system_prompt">System prompt</string>
     <string name="agent_variables_hint">Variables are filled in on every request. Tap one to insert it at the cursor.</string>
@@ -343,6 +349,12 @@
     <string name="voice_provider_role_transcription">Recognition</string>
     <string name="voice_provider_role_speech">Speech</string>
     <string name="voice_settings_engine_needs_provider">Add a voice provider first, until then the system engine is used.</string>
+    <string name="voice_page_recognition">Speech recognition</string>
+    <string name="voice_page_speech">Reading aloud</string>
+    <string name="voice_add_recognition_provider">Add recognition provider</string>
+    <string name="voice_add_speech_provider">Add speech provider</string>
+    <string name="voice_recognition_provider_title_new">New recognition provider</string>
+    <string name="voice_speech_provider_title_new">New speech provider</string>
     <string name="voice_provider_title">Voice provider</string>
     <string name="voice_provider_title_new">New voice provider</string>
     <string name="voice_provider_copy_from_chat">Copy from a chat provider</string>
@@ -1097,6 +1109,7 @@
     <string name="onboarding_where_access">Permissions and access</string>
     <string name="appearance_section_language">Language</string>
     <string name="appearance_language">App language</string>
+    <string name="appearance_language_auto">Auto</string>
     <string name="mode_retake">Take the quiz again</string>
     <string name="mode_retake_summary">Three questions help pick a mode</string>
     <string name="mode_onboarding">Retake onboarding</string>

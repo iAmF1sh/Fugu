@@ -48,6 +48,12 @@
     <string name="agent_tools_hint">Настройки здесь действуют только на этого агента. Нетронутые инструменты берутся из вкладки Инструменты.</string>
     <string name="agent_tools_follow">Как во вкладке Инструменты</string>
     <string name="agent_delete">Удалить агента</string>
+    <string name="agent_page_mcp">MCP и скиллы</string>
+    <string name="agent_edit_name">Переименовать агента</string>
+    <string name="agent_delete_confirm">Удалить этого агента?</string>
+    <string name="agent_delete_sure">Удалить навсегда?</string>
+    <string name="agent_delete_sure_body">Это нельзя отменить. Внешний вид, промпт и настройки инструментов агента пропадут.</string>
+    <string name="agent_delete_yes">Да, удалить</string>
     <string name="agent_name">Имя агента</string>
     <string name="agent_system_prompt">Системный промпт</string>
     <string name="agent_variables_hint">Переменные подставляются при каждом запросе. Тап вставит её в позицию курсора.</string>
@@ -322,6 +328,12 @@
     <string name="voice_provider_role_transcription">Распознавание</string>
     <string name="voice_provider_role_speech">Озвучка</string>
     <string name="voice_settings_engine_needs_provider">Сначала добавь голосовой провайдер, а пока будет системный движок.</string>
+    <string name="voice_page_recognition">Распознавание речи</string>
+    <string name="voice_page_speech">Озвучка ответов</string>
+    <string name="voice_add_recognition_provider">Добавить провайдер распознавания</string>
+    <string name="voice_add_speech_provider">Добавить провайдер озвучки</string>
+    <string name="voice_recognition_provider_title_new">Новый провайдер распознавания</string>
+    <string name="voice_speech_provider_title_new">Новый провайдер озвучки</string>
     <string name="voice_provider_title">Голосовой провайдер</string>
     <string name="voice_provider_title_new">Новый голосовой провайдер</string>
     <string name="voice_provider_copy_from_chat">Взять у провайдера чата</string>
@@ -1097,6 +1109,7 @@
     <string name="onboarding_where_access">Разрешения и доступ</string>
     <string name="appearance_section_language">Язык</string>
     <string name="appearance_language">Язык приложения</string>
+    <string name="appearance_language_auto">Авто</string>
     <string name="mode_retake">Пройти опрос заново</string>
     <string name="mode_retake_summary">Три вопроса помогут подобрать режим</string>
     <string name="mode_onboarding">Пройти онбординг снова</string>
