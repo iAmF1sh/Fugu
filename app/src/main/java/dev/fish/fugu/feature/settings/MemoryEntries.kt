@@ -28,7 +28,6 @@ import dev.fish.fugu.data.db.MemoryEntity
 import dev.fish.fugu.data.db.MemoryTier
 import dev.fish.fugu.data.memory.MemoryStore
 import dev.fish.fugu.ui.components.FormField
-import dev.fish.fugu.ui.components.SectionHeader
 import dev.fish.fugu.ui.haptics.clickHaptics
 
 internal fun LazyListScope.memorySection(
@@ -38,7 +37,6 @@ internal fun LazyListScope.memorySection(
     onOpen: (MemoryDraft) -> Unit,
 ) {
     val count = memories.size + 1
-    item(key = "header-$tier") { SectionHeader(stringResource(tier.title)) }
     item(key = "hint-$tier") { SectionCaption(hint()) }
     itemsIndexed(memories, key = { _, memory -> memory.id }) { index, memory ->
         SettingCard(
@@ -112,12 +110,6 @@ internal fun MemoryEditorDialog(
         },
     )
 }
-
-private val MemoryTier.title: Int
-    get() = when (this) {
-        MemoryTier.INSTANT -> R.string.memory_section_instant
-        MemoryTier.LONG_TERM -> R.string.memory_section_long_term
-    }
 
 private val MemoryTier.icon
     get() = when (this) {
