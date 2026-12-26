@@ -30,7 +30,9 @@ object OpenCodeErrors {
     private const val BUDGET_LIMIT = "BudgetLimitError"
     private const val CREDIT_LIMIT = "CreditLimitExceeded"
     private const val HTTP_UNAUTHORIZED = 401
+    private const val HTTP_PAYMENT_REQUIRED = 402
     private const val HTTP_FORBIDDEN = 403
+    private const val FREE_TIER_ERROR = "FreeTierError"
     private const val ERROR = "error"
     private const val MESSAGE = "message"
     private const val TYPE = "type"
@@ -47,6 +49,9 @@ object OpenCodeErrors {
             else -> when {
                 code == HTTP_UNAUTHORIZED && account -> OpenCodeFailure.SIGN_IN
                 code == HTTP_FORBIDDEN && freeModelsOnly(parsed) -> OpenCodeFailure.FREE_MODELS_ONLY
+                // A paid model on an empty workspace balance answers 402 with a plain message.
+                code == HTTP_PAYMENT_REQUIRED -> OpenCodeFailure.BUDGET
+                code == HTTP_FORBIDDEN && errorType(parsed) == FREE_TIER_ERROR -> OpenCodeFailure.FREE_MODELS_ONLY
                 else -> null
             }
         }

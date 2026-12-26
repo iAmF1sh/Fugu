@@ -123,6 +123,8 @@ class OpenCodeProviderTest {
         assertEquals(OpenCodeFailure.GO_LIMIT, OpenCodeErrors.classify(429, """{"type":"error","error":{"type":"GoUsageLimitError","message":"…"}}""", account = true))
         assertEquals(OpenCodeFailure.BUDGET, OpenCodeErrors.classify(429, """{"type":"error","error":{"type":"BudgetLimitError","message":"…"}}""", account = true))
         assertEquals(OpenCodeFailure.BUDGET, OpenCodeErrors.classify(402, """{"type":"error","error":{"type":"CreditLimitExceeded","message":"…"}}""", account = true))
+        assertEquals(OpenCodeFailure.BUDGET, OpenCodeErrors.classify(402, """{"error":{"type":"invalid_request_error","message":"This model is from OpenCode API, which is billed from your balance. Your balance is empty."}}""", account = true))
+        assertEquals(OpenCodeFailure.FREE_MODELS_ONLY, OpenCodeErrors.classify(403, """{"type":"error","error":{"type":"FreeTierError","message":"…"}}""", account = false))
         assertEquals(OpenCodeFailure.SIGN_IN, OpenCodeErrors.classify(401, """{"_tag":"Unauthorized"}""", account = true))
         assertNull(OpenCodeErrors.classify(401, """{"_tag":"Unauthorized"}""", account = false))
         assertNull(OpenCodeErrors.classify(500, "boom", account = true))
