@@ -1,0 +1,29 @@
+name: Feature request
+description: An idea or an improvement
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: What is hard or impossible right now, and when does it get in your way.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: What you want
+      description: How it should work from the user's side.
+    validations:
+      required: true
+  - type: textarea
+    id: media
+    attributes:
+      label: Sketch or example
+      description: A mockup, a screenshot of another app, anything that shows the idea. Optional.
+  - type: checkboxes
+    id: pr
+    attributes:
+      label: Help
+      options:
+        - label: I can try to build this myself
