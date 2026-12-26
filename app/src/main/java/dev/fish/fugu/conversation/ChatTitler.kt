@@ -14,6 +14,7 @@ import dev.fish.fugu.llm.ChatCompletionClient
 import dev.fish.fugu.llm.ChatTurn
 import dev.fish.fugu.llm.CompletionEvent
 import dev.fish.fugu.llm.CompletionOptions
+import dev.fish.fugu.llm.OpenCodeSession
 import dev.fish.fugu.llm.ProviderException
 import dev.fish.fugu.llm.models.ModelOutput
 import dev.fish.fugu.ui.text.QuoteMarks
@@ -39,6 +40,7 @@ class ChatTitler(
         val options = CompletionOptions(
             reasoningEffort = traits.reasoningEfforts.minOrNull().takeIf { traits.reasoning },
             reasoningControl = traits.reasoningControl,
+            sessionId = OpenCodeSession.of(chatId),
         )
         val turns = listOf(
             ChatTurn(ChatTurn.Role.SYSTEM, INSTRUCTIONS),

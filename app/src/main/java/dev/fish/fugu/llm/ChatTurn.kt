@@ -28,6 +28,8 @@ data class CompletionOptions(
     val output: ModelOutput = ModelOutput.TEXT,
     val explicitCaching: Boolean = false,
     val nativeImageTool: Boolean = false,
+    /** OpenCode session of the conversation, one per chat; other providers ignore it. */
+    val sessionId: String? = null,
 )
 
 data class ToolSpec(val name: String, val description: String, val parameters: JsonObject)

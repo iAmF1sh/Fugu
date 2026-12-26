@@ -3,6 +3,7 @@ package dev.fish.fugu.feature.chat
 import androidx.annotation.StringRes
 import dev.fish.fugu.R
 import dev.fish.fugu.conversation.ReplyErrors
+import dev.fish.fugu.llm.OpenCodeFailure
 import dev.fish.fugu.conversation.StreamingDraft
 import dev.fish.fugu.conversation.TurnAssembler
 import dev.fish.fugu.data.attachments.Attachment
@@ -218,12 +219,24 @@ object ChatTimeline {
 
     private fun errorText(stored: String?): UiText {
         val network = stored?.let(ReplyErrors::decodeNetwork)
+        val openCode = stored?.let(ReplyErrors::decodeOpenCode)
         return when {
             network != null -> UiText.Resource(network.kind.message, listOf(network.detail))
+            openCode != null -> UiText.Resource(openCode.message)
             stored != null -> UiText.Raw(stored)
             else -> UiText.Resource(R.string.chat_error_unknown)
         }
     }
+
+    @get:StringRes
+    private val OpenCodeFailure.message: Int
+        get() = when (this) {
+            OpenCodeFailure.FREE_LIMIT -> R.string.chat_error_opencode_free_limit
+            OpenCodeFailure.GO_LIMIT -> R.string.chat_error_opencode_go_limit
+            OpenCodeFailure.BUDGET -> R.string.chat_error_opencode_budget
+            OpenCodeFailure.FREE_MODELS_ONLY -> R.string.chat_error_opencode_free_only
+            OpenCodeFailure.SIGN_IN -> R.string.chat_error_opencode_sign_in
+        }
 
     @get:StringRes
     private val NetworkFailureKind.message: Int

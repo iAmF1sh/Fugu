@@ -6,13 +6,15 @@ import dev.fish.fugu.R
 import dev.fish.fugu.data.settings.ApiFormat
 import dev.fish.fugu.data.settings.ChatGptAuth
 import dev.fish.fugu.data.settings.HeaderEntry
+import dev.fish.fugu.data.settings.OpenCodeAuth
 import dev.fish.fugu.data.settings.ProviderKey
 import dev.fish.fugu.data.settings.ProviderProfile
 import dev.fish.fugu.data.settings.SettingsRepository
 import dev.fish.fugu.data.models.ModelCatalog
 import dev.fish.fugu.llm.ProviderException
 import dev.fish.fugu.llm.auth.ChatGptAuthClient
-import dev.fish.fugu.llm.auth.DeviceCode
+import dev.fish.fugu.llm.auth.OpenCodeAuthClient
+import dev.fish.fugu.llm.auth.SignInCode
 import dev.fish.fugu.ui.text.UiText
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -31,30 +33,61 @@ data class ProviderForm(
     val headers: List<HeaderEntry> = emptyList(),
     val format: ApiFormat = ApiFormat.OPENAI,
     val chatGptAuth: ChatGptAuth? = null,
+    val openCodeAuth: OpenCodeAuth? = null,
     val authChanged: Boolean = false,
     val subscription: Boolean = false,
+    val openCode: Boolean = false,
 ) {
+    /** The profile signs in with a token rather than an API key, so the key pool does not apply. */
+    val tokenAuth: Boolean get() = subscription || openCode
+
     fun withFormat(next: ApiFormat): ProviderForm {
-        val switched = copy(format = next, subscription = false, baseUrl = next.adoptBaseUrl(baseUrl.takeUnless { subscription }.orEmpty()))
-        return if (chatGptAuth != null) switched.signedOut() else switched
+        val switched = copy(format = next, subscription = false, baseUrl = next.adoptBaseUrl(baseUrl.takeUnless { tokenAuth }.orEmpty()))
+        return if (chatGptAuth != null || openCode) switched.signedOut() else switched
     }
 
     fun withSubscription() = copy(
         format = ApiFormat.OPENAI_RESPONSES,
         subscription = true,
+        openCode = false,
+        openCodeAuth = null,
+        authChanged = authChanged || openCode,
         baseUrl = ChatGptAuth.BASE_URL,
         name = name.ifBlank { CHATGPT_NAME },
     )
 
     fun signedIn(auth: ChatGptAuth) = withSubscription().copy(chatGptAuth = auth, authChanged = true)
 
-    fun signedOut() = copy(chatGptAuth = null, authChanged = true, baseUrl = if (subscription) ChatGptAuth.BASE_URL else format.defaultBaseUrl)
+    /** OpenCode is a Console sign in, like the ChatGPT subscription: no key, no anonymous mode. */
+    fun withOpenCode() = copy(
+        format = ApiFormat.OPENAI,
+        subscription = false,
+        chatGptAuth = null,
+        openCode = true,
+        authChanged = authChanged || chatGptAuth != null || !openCode,
+        baseUrl = OpenCodeAuth.INFERENCE_OPENAI,
+        name = name.ifBlank { OPENCODE_NAME },
+        headers = headers.withUserAgent(headers.userAgent() ?: OpenCodeAuth.DEFAULT_USER_AGENT),
+    )
+
+    fun signedIn(auth: OpenCodeAuth) = withOpenCode().copy(openCodeAuth = auth, authChanged = true)
+
+    fun openCodeSignedOut() = withOpenCode().copy(openCodeAuth = null, authChanged = true)
+
+    fun signedOut() = copy(
+        chatGptAuth = null,
+        openCode = false,
+        openCodeAuth = null,
+        authChanged = true,
+        baseUrl = if (subscription) ChatGptAuth.BASE_URL else format.defaultBaseUrl,
+    )
 
     val baseUrlError: UiText?
         get() = if (baseUrl.isBlank() || baseUrl.trim().toHttpUrlOrNull() != null) null else UiText.Resource(R.string.provider_base_url_invalid)
 
     val canSave: Boolean
-        get() = name.isNotBlank() && baseUrl.isNotBlank() && baseUrlError == null && (!subscription || chatGptAuth != null)
+        get() = name.isNotBlank() && baseUrl.isNotBlank() && baseUrlError == null &&
+            (!subscription || chatGptAuth != null) && (!openCode || openCodeAuth?.isSignedIn == true)
 
     /** The first key has its own field, so [keys] always holds at least one element. */
     val primaryKey: String
@@ -75,8 +108,8 @@ data class ProviderForm(
     /** The first field is the provider's main key, so removing it is not allowed. */
     fun removeKey(keyId: String) = if (keyId == keys.firstOrNull()?.id) this else copy(keys = keys.filterNot { it.id == keyId })
 
-    fun toProfile(storedAuth: ChatGptAuth? = null): ProviderProfile {
-        val pool = if (subscription) emptyList() else keys.map { it.copy(value = it.value.trim()) }.filter { it.value.isNotEmpty() }.take(ProviderProfile.MAX_KEYS)
+    fun toProfile(storedAuth: ChatGptAuth? = null, storedOpenCodeAuth: OpenCodeAuth? = null): ProviderProfile {
+        val pool = if (tokenAuth) emptyList() else keys.map { it.copy(value = it.value.trim()) }.filter { it.value.isNotEmpty() }.take(ProviderProfile.MAX_KEYS)
         return ProviderProfile(
             id = id,
             name = name.trim(),
@@ -86,11 +119,13 @@ data class ProviderForm(
             format = format,
             keys = pool,
             chatGptAuth = if (authChanged) chatGptAuth else storedAuth,
+            opencodeAuth = if (authChanged) openCodeAuth else storedOpenCodeAuth,
         )
     }
 
     companion object {
         private const val CHATGPT_NAME = "ChatGPT"
+        private const val OPENCODE_NAME = "OpenCode"
 
         /** Turns a stored profile into a form that always has a field for the first key. */
         fun of(profile: ProviderProfile?, blankId: String, newKeyId: () -> String): ProviderForm {
@@ -106,7 +141,9 @@ data class ProviderForm(
                 headers = profile.extraHeaders,
                 format = profile.format,
                 chatGptAuth = profile.chatGptAuth,
+                openCodeAuth = profile.opencodeAuth,
                 subscription = profile.chatGptAuth != null,
+                openCode = profile.opencodeAuth != null,
             )
         }
     }
@@ -115,7 +152,7 @@ data class ProviderForm(
 sealed interface SignInState {
     data object Idle : SignInState
     data object Requesting : SignInState
-    data class Waiting(val code: DeviceCode) : SignInState
+    data class Waiting(val code: SignInCode) : SignInState
     data class Failed(val reason: String) : SignInState
 }
 
@@ -125,10 +162,14 @@ class ProviderEditorViewModel(
     private val catalog: ModelCatalog,
     private val appScope: CoroutineScope,
     private val chatGptAuth: ChatGptAuthClient,
+    private val openCodeAuth: OpenCodeAuthClient,
 ) : ViewModel() {
     private val _signIn = MutableStateFlow<SignInState>(SignInState.Idle)
     val signIn: StateFlow<SignInState> = _signIn.asStateFlow()
     private var signInJob: Job? = null
+    private val _openCodeSignIn = MutableStateFlow<SignInState>(SignInState.Idle)
+    val openCodeSignIn: StateFlow<SignInState> = _openCodeSignIn.asStateFlow()
+    private var openCodeSignInJob: Job? = null
 
     private val draft = FormDraft<ProviderForm>(viewModelScope)
     val form: StateFlow<ProviderForm?> = draft.value
@@ -166,12 +207,42 @@ class ProviderEditorViewModel(
 
     fun signOut() = draft.edit { it.signedOut() }
 
+    fun startOpenCodeSignIn() {
+        openCodeSignInJob?.cancel()
+        openCodeSignInJob = viewModelScope.launch {
+            _openCodeSignIn.value = SignInState.Requesting
+            try {
+                val code = openCodeAuth.requestDeviceCode()
+                _openCodeSignIn.value = SignInState.Waiting(code)
+                val auth = openCodeAuth.awaitSignIn(code)
+                draft.edit { it.signedIn(auth) }
+                _openCodeSignIn.value = SignInState.Idle
+            } catch (e: ProviderException) {
+                _openCodeSignIn.value = SignInState.Failed(e.message.orEmpty())
+            }
+        }
+    }
+
+    fun cancelOpenCodeSignIn() {
+        openCodeSignInJob?.cancel()
+        _openCodeSignIn.value = SignInState.Idle
+    }
+
+    fun openCodeSignOut() {
+        val auth = draft.current?.openCodeAuth
+        openCodeSignInJob?.cancel()
+        _openCodeSignIn.value = SignInState.Idle
+        appScope.launch { auth?.let { openCodeAuth.revoke(it) } }
+        draft.edit { it.openCodeSignedOut() }
+    }
+
     fun addKey() = draft.edit { it.addKey(settings.newProviderId()) }
 
     fun save(onSaved: () -> Unit) {
         val current = draft.current?.takeIf { it.canSave } ?: return
         viewModelScope.launch {
-            val profile = current.toProfile(settings.current().provider(current.id)?.chatGptAuth)
+            val stored = settings.current().provider(current.id)
+            val profile = current.toProfile(stored?.chatGptAuth, stored?.opencodeAuth)
             settings.upsertProvider(profile)
             draft.markSaved()
             appScope.launch { catalog.refreshQuietly(profile) }

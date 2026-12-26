@@ -53,6 +53,9 @@ import dev.fish.fugu.mcp.auth.McpSignIn
 import dev.fish.fugu.data.settings.McpOAuthSession
 import dev.fish.fugu.llm.ModelCatalogClient
 import dev.fish.fugu.llm.auth.ChatGptAuthClient
+import dev.fish.fugu.llm.auth.OpenCodeAuthClient
+import dev.fish.fugu.llm.auth.OpenCodeTokenAuthorizer
+import dev.fish.fugu.llm.auth.ProviderAuthorizer
 import dev.fish.fugu.llm.auth.ChatGptTokenAuthorizer
 import dev.fish.fugu.llm.TranscriptionClient
 import dev.fish.fugu.llm.VoiceListClient
@@ -159,8 +162,13 @@ class AppContainer(context: Context) {
     val keyPool = KeyPool()
     val chatGptAuth = ChatGptAuthClient(httpClients)
     private val chatGptAuthorizer = ChatGptTokenAuthorizer(settings, chatGptAuth)
-    val completions = ChatCompletionClient(httpClients, health.streamDiagnostics(), keyPool, chatGptAuthorizer)
-    val modelCatalogClient = ModelCatalogClient(httpClients, chatGptAuthorizer)
+    val openCodeAuth = OpenCodeAuthClient(httpClients)
+    private val openCodeAuthorizer = OpenCodeTokenAuthorizer(settings, openCodeAuth)
+    private val authorizer = ProviderAuthorizer { provider ->
+        openCodeAuthorizer.authorize(chatGptAuthorizer.authorize(provider))
+    }
+    val completions = ChatCompletionClient(httpClients, health.streamDiagnostics(), keyPool, authorizer)
+    val modelCatalogClient = ModelCatalogClient(httpClients, authorizer)
     val voiceList = VoiceListClient(httpClients)
     val modelCatalog = ModelCatalog(modelCatalogClient, File(appContext.filesDir, MODEL_CATALOG_DIR))
     val transcriptions = TranscriptionClient(httpClients)

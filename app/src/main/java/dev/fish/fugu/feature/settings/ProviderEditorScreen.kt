@@ -24,10 +24,13 @@ import dev.fish.fugu.ui.components.appViewModel
 
 @Composable
 fun ProviderEditorScreen(providerId: String?, onDone: () -> Unit) {
-    val viewModel = appViewModel(key = "provider-$providerId") { ProviderEditorViewModel(providerId, it.settings, it.modelCatalog, it.applicationScope, it.chatGptAuth) }
+    val viewModel = appViewModel(key = "provider-$providerId") {
+        ProviderEditorViewModel(providerId, it.settings, it.modelCatalog, it.applicationScope, it.chatGptAuth, it.openCodeAuth)
+    }
     val form by viewModel.form.collectAsStateWithLifecycle()
     val isDirty by viewModel.isDirty.collectAsStateWithLifecycle()
     val signIn by viewModel.signIn.collectAsStateWithLifecycle()
+    val openCodeSignIn by viewModel.openCodeSignIn.collectAsStateWithLifecycle()
     var headersOpen by rememberSaveable { mutableStateOf(false) }
     var confirmingDelete by rememberSaveable { mutableStateOf(false) }
 
@@ -64,6 +67,8 @@ fun ProviderEditorScreen(providerId: String?, onDone: () -> Unit) {
                         shape = shape,
                         subscription = current.subscription,
                         onSubscription = { viewModel.edit { it.withSubscription() } },
+                        openCode = current.openCode,
+                        onOpenCode = { viewModel.edit { it.withOpenCode() } },
                     )
                 }
                 if (current.subscription) {
@@ -74,6 +79,18 @@ fun ProviderEditorScreen(providerId: String?, onDone: () -> Unit) {
                             onSignIn = viewModel::startSignIn,
                             onCancel = viewModel::cancelSignIn,
                             onSignOut = viewModel::signOut,
+                            shape = shape,
+                        )
+                    }
+                }
+                if (current.openCode) {
+                    card("opencode-sign-in") { shape ->
+                        OpenCodeSignInCard(
+                            auth = current.openCodeAuth,
+                            state = openCodeSignIn,
+                            onSignIn = viewModel::startOpenCodeSignIn,
+                            onCancel = viewModel::cancelOpenCodeSignIn,
+                            onSignOut = viewModel::openCodeSignOut,
                             shape = shape,
                         )
                     }
@@ -93,7 +110,7 @@ fun ProviderEditorScreen(providerId: String?, onDone: () -> Unit) {
                         onAddKey = viewModel::addKey,
                         canAddKey = current.canAddKey,
                         shape = shape,
-                        showEndpoint = !current.subscription,
+                        showEndpoint = !current.tokenAuth,
                     )
                 }
             }

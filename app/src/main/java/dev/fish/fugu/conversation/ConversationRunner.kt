@@ -27,6 +27,7 @@ import dev.fish.fugu.llm.models.ReasoningEffort
 import dev.fish.fugu.data.models.ModelCatalog
 import dev.fish.fugu.data.settings.ModelSelection
 import dev.fish.fugu.llm.CompletionEvent
+import dev.fish.fugu.llm.OpenCodeSession
 import dev.fish.fugu.llm.ProviderException
 import dev.fish.fugu.llm.ReasoningBlock
 import dev.fish.fugu.llm.STREAM_LOG_TAG
@@ -236,6 +237,7 @@ class ConversationRunner(
             reasoningControl = info.traits.reasoningControl,
             output = info.traits.output,
             explicitCaching = info.family == ModelFamily.CLAUDE,
+            sessionId = OpenCodeSession.of(chatId),
         )
         val summary = StringBuilder()
         var usage: TokenUsage? = null
@@ -350,6 +352,7 @@ class ConversationRunner(
             output = traits.output,
             explicitCaching = info.family == ModelFamily.CLAUDE,
             nativeImageTool = model.provider.format == ApiFormat.OPENAI_RESPONSES && model.provider.isOfficialOpenAi,
+            sessionId = OpenCodeSession.of(chatId),
         )
         val toolSpecs = toolSpecsFor(info, toolSettings)
         val message = resumed?.let { chats.reopen(it, model.modelId) } ?: chats.startAssistantMessage(chatId, model.modelId)

@@ -37,3 +37,29 @@ class ChatGptTokenAuthorizer(
         const val REFRESH_MARGIN_MILLIS = 5 * 60 * 1000L
     }
 }
+
+/** Renews the OpenCode Console token shortly before it expires. */
+class OpenCodeTokenAuthorizer(
+    private val settings: SettingsRepository,
+    private val authClient: OpenCodeAuthClient,
+    private val clock: () -> Long = System::currentTimeMillis,
+) : ProviderAuthorizer {
+    private val refreshLock = Mutex()
+
+    override suspend fun authorize(provider: ProviderProfile): ProviderProfile {
+        val current = provider.opencodeAuth ?: return provider
+        if (!current.isSignedIn || !current.expiresWithin(REFRESH_MARGIN_MILLIS, clock())) return provider
+        return refreshLock.withLock {
+            val stored = settings.current().provider(provider.id)
+            val latest = stored?.opencodeAuth ?: current
+            if (!latest.isSignedIn || !latest.expiresWithin(REFRESH_MARGIN_MILLIS, clock())) return@withLock provider.copy(opencodeAuth = latest)
+            val renewed = authClient.refresh(latest)
+            stored?.let { settings.upsertProvider(it.copy(opencodeAuth = renewed)) }
+            provider.copy(opencodeAuth = renewed)
+        }
+    }
+
+    private companion object {
+        const val REFRESH_MARGIN_MILLIS = 5 * 60 * 1000L
+    }
+}
