@@ -44,7 +44,7 @@ class ChatCompletionClient(
         val wire = ChatWire.of(provider.format)
         val chat = ChatRequest(model, turns, tools, options)
         val authorized = authorizer.authorize(provider)
-        val signedIn = authorized.chatGptAuth != null || authorized.opencodeAuth != null
+        val signedIn = authorized.chatGptAuth != null || authorized.opencodeAuth?.isSignedIn == true
         val keys = if (signedIn) listOf(ProviderKey(NO_KEY_ID, "")) else authorized.keyPool.ifEmpty { listOf(ProviderKey(NO_KEY_ID, "")) }
         val order = if (signedIn) keys else keyPool.rank(authorized.id, keys)
         for ((index, key) in order.withIndex()) {
