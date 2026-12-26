@@ -36,28 +36,41 @@ Fugu talks to the model provider you choose and hands the model a set of tools. 
 
 It is only a client. There is no backend, no sign-up and no telemetry. Chats live in a local database, API keys are encrypted with the Android Keystore, and the app talks to your provider directly.
 
-The project is at version 0.8, so expect some rough edges. Bug reports are welcome.
+The project is at version 0.4.2, so expect some rough edges. Bug reports are welcome.
 
 ## Features
 
 **Providers and models**
-- Three native API formats: OpenAI-compatible (OpenAI, OpenRouter, Ollama, LM Studio, anything that serves `/chat/completions`), Anthropic Messages and Google Gemini.
+- Four native chat API formats: OpenAI-compatible (OpenAI, OpenRouter, Ollama, LM Studio, anything that serves `/chat/completions`), OpenAI Responses, Anthropic Messages and Google Gemini. Voice providers speak ElevenLabs, Gemini and DeepSeek formats too.
+- Sign in with a ChatGPT subscription and use it instead of an API key.
 - Custom base URL and any number of extra headers for every provider.
+- Several API keys per provider: bad keys get parked for a while and the next one is used.
 - Live model list from the provider, cached on the device, with search and filters for vision, reasoning and image output.
-- Streaming in all three formats, including tool calls and token usage.
-- Reasoning effort per chat, with the model's thinking shown in a collapsible block. Signed thinking blocks from Anthropic, thought signatures from Gemini and `reasoning_details` from OpenAI-format servers are kept and sent back while the model works through tool calls.
-- Prompt caching for Claude models and image output for models that can draw.
+- Streaming in all formats, including tool calls and token usage.
+- Reasoning effort per chat, including Max: the model's thinking shown in a collapsible block. Signed thinking blocks from Anthropic, thought signatures from Gemini and `reasoning_details` from OpenAI-format servers are kept and sent back while the model works through tool calls.
+- Prompt caching for Claude models, image output for models that can draw, and image generation through the official OpenAI image tool.
 
 **Chats**
 - Folders, archive, a trash that empties after 30 days, swipe actions you can change, and long-press or drag to select many chats.
 - Search across titles and message text, with highlighted snippets that jump to the message.
 - After the first reply a chat gets a title, an icon, a color and a shape (41 icons, 12 colors, 16 shapes). Change them any time or turn automatic naming off.
+- Pinned messages and an optional header style: compact, with the season decoration, or classic.
 - Replies keep streaming in the background when you leave the app, and the notification has a Stop button.
 - Drafts per chat, regenerate, and attachments: images are resized, text files are inlined.
 - Markdown with highlighted code, charts and flow diagrams drawn in the chat, quick-reply chips, and source pills with favicons.
+- Quote pills: select text in a message and quote it in the next one.
+- Media inline in replies: pictures, video and audio play in the chat, a viewer opens them full screen.
+- Messages sent while a reply is running wait in a queue and go out in order.
+- Long chats can be compacted into a summary, and a chat can be reverted to an earlier message.
+- Files the model edits are recorded per reply: review the changes and undo or restore them.
+- Incognito chats that leave nothing behind: they vanish when you leave, and can be hidden from screenshots.
+- Links to files and other chats inside a reply open a document viewer or the chat.
+- Share plain text and files into Fugu from other apps to start a chat.
+- The compact header can get a seasonal decoration: snow, leaves or petals, auto by season or off.
+- A usage screen with spending and tokens by model, day, week, month or all time.
 
 **Agents**
-- Make as many agents as you like. Each one has a name, a system prompt, an avatar shape and color (28 shapes, 12 colors), its own tool permissions and, if you add a voice provider, its own voice. One agent is the default for new chats and every chat remembers its own.
+- Make as many agents as you like. Each one has a name, a system prompt, an avatar shape and color (36 shapes, 12 colors), its own tool permissions and, if you add a voice provider, its own voice. One agent is the default for new chats and every chat remembers its own.
 - Prompts accept placeholders: `{agent_name}`, `{date}`, `{time}`, `{weekday}`, `{timezone}`, `{device}`, `{android}`, `{battery}` and `{locale}`.
 - The avatar is a small animated character. It morphs through the agent's shapes while it works, blinks, follows what you type and reacts when poked. A hidden playground lets you throw the shapes around with real physics.
 
@@ -70,19 +83,21 @@ The project is at version 0.8, so expect some rough edges. Bug reports are welco
 
 **Tools**
 
-29 built-in tools plus any number of [MCP](https://modelcontextprotocol.io) servers. Each tool is Off, Ask or Auto, globally in Settings and per agent in the agent editor. An Ask tool pauses the reply and shows a card with the arguments: Allow, Deny, or Always allow in this session. A notification asks if the app is in the background.
+35 built-in tools plus any number of [MCP](https://modelcontextprotocol.io) servers and skills. Each tool is Off, Ask or Auto, globally in Settings and per agent in the agent editor. An Ask tool pauses the reply and shows a card with the arguments: Allow, Deny, or Always allow in this session. A notification asks if the app is in the background.
 
 <details>
 <summary>All built-in tools</summary>
 
 | Tool | What it does | Default |
 |---|---|---|
-| `web_search` | Search through DuckDuckGo (default), SearXNG, the Brave API or any JSON search API you describe yourself, with a ready template for Exa | Auto |
+| `web_search` | Search through DuckDuckGo (default), SearXNG, the Brave API or any JSON search API you describe yourself, with ready templates for Exa, Tavily and Keenable | Auto |
 | `read_webpage` | Read a page as clean text through Jina Reader (default), directly or a reader of your own | Auto |
 | `get_weather` | Current weather and a 1 to 7 day forecast from Open-Meteo | Auto |
 | `read_screen` | Text of the app the assistant overlay was opened over | Auto |
 | `phone_screen` | The live screen as a numbered list of elements, through the accessibility service | Auto |
+| `phone_screenshot` | A picture of the screen, or part of it, and its text | Auto |
 | `phone_action` | Tap, type, scroll, swipe, press system keys, open apps | Ask |
+| `phone_handoff` | Asks you to unlock the phone, use a fingerprint or enter a code | Auto |
 | `show_ui` | Quick-reply chips and buttons under an answer | Auto |
 | `show_chart` | Line, bar or pie chart drawn in the chat | Auto |
 | `show_diagram` | Flow diagram drawn in the chat | Auto |
@@ -97,8 +112,12 @@ The project is at version 0.8, so expect some rough edges. Bug reports are welco
 | `set_alarm`, `set_timer` | Alarm or timer in the system clock app, needs Fugu on screen | Auto |
 | `list_chats`, `read_chat`, `search_messages` | Look through your other chats | Auto |
 | `export_chat` | Save a chat as a Markdown file | Ask |
+| `edit_file` | Change part of a text file | Ask |
+| `stop_command` | Stops a shell command that was moved to the background | Auto |
+| `todo_write` | A checklist of steps for long tasks | Auto |
+| `use_skill` | Loads skill instructions when a request matches | Auto |
 
-Tools that come from MCP servers always start as Ask.
+Tools that come from MCP servers always start as Ask. Anything longer than the output limit is saved to a file and the tail is shown in the chat.
 
 </details>
 
@@ -106,8 +125,13 @@ Tools that come from MCP servers always start as Ask.
 - Remote servers over Streamable HTTP, with a bearer token or OAuth (metadata discovery, dynamic client registration, PKCE).
 - Server tools show up as `mcp_<server>_<tool>`, server instructions go into the prompt, and elicitation requests appear as forms in the chat.
 
+**Skills**
+- Skills are instruction bundles the model loads on demand, through the `use_skill` tool or by typing `/name`.
+- Install them from skills.sh, a GitHub repo or folder, a SKILL.md link or a zip file; turn each on or off, delete them, and search installed and catalog skills in one field.
+
 **Device access (optional)**
-- Shell modes: sandbox (default, no root), Termux, Shizuku or root.
+- Shell modes: sandbox (default, no root), Termux, Shizuku, root or Linux: a bundled Alpine Linux with proot, where you can install apk packages, git, python and node.
+- Shell commands that take long move to the background and are reported back when they finish; `stop_command` stops one.
 - Phone control through an accessibility service. It reads the screen as numbered elements and refuses to act on Fugu's own screen.
 - File scope: the app folder (default), phone storage with All files access, or root.
 - Python 3.13 through Chaquopy, bundled, standard library only.
@@ -118,14 +142,17 @@ Tools that come from MCP servers always start as Ask.
 - The model manages memories through tools, and you can add, edit and delete them in Settings.
 
 **Voice and assistant**
-- Dictation sends your recording to a transcription endpoint of your choice (OpenAI format, Gemini or ElevenLabs). Replies can be read aloud with the system voice or a provider voice.
-- Set Fugu as the default digital assistant to open a chat sheet over any app. It can read the text of the app underneath through `read_screen`.
+- Dictation sends your recording to a transcription endpoint of your choice (OpenAI format, Gemini, ElevenLabs or DeepSeek). Replies can be read aloud with the system voice or a provider voice; every agent can have its own voice.
+- Set Fugu as the default digital assistant to open a chat sheet over any app. It can read the text of the app underneath through `read_screen`, take a screenshot or start a new chat from the sheet.
+- Phone use shows what the agent is doing: taps, typing, scrolling, with a glowing cursor and a caption panel you can resize, dim or hide.
+- Quick settings tiles for a new chat, files and settings.
 
 **Files, look and feel**
 - A Files tab with recent media, your uploads, and the files the agent creates or sends.
 - Material 3 Expressive with dynamic color on Android 12 and up, a fixed blue palette on Android 10 and 11, the system dark theme, Google Sans, adjustable haptics and predictive back.
-- English and Russian.
+- English, Russian, German, Spanish, Portuguese, Vietnamese, Indonesian and Turkish. The language can follow the system or be chosen per app.
 - Optional DNS over HTTPS for all network traffic.
+- Export and import: chats, settings, memory and skills as a zip file, with or without API keys.
 
 ## Install
 
@@ -135,7 +162,7 @@ Tools that come from MCP servers always start as Ask.
 
 If Play Protect stops the install, see [Troubleshooting](#troubleshooting).
 
-The app never updates itself. **Check for updates** in About looks at GitHub Releases only when you tap it, and hands you the download link.
+Fugu updates itself: it checks GitHub Releases about every 12 hours, offers the new version, downloads the APK in the background and opens the installer. **Check for updates** in About does the same on demand.
 
 To check that an APK is genuine, run `apksigner verify --print-certs fugu-<version>.apk` and compare the SHA-256 digest of the signer certificate with this one:
 
@@ -159,10 +186,10 @@ Android restricts accessibility for apps that were installed from outside a stor
 
 ## Privacy
 
-- No analytics, no crash reporting, no accounts. Chats are stored in a local database on the phone, provider keys and tool settings are encrypted with an Android Keystore key, and cloud backup is switched off.
+- No analytics, no crash reporting, no accounts. Chats are stored in a local database on the phone, provider keys (any number per provider) and tool settings are encrypted with an Android Keystore key, and cloud backup is switched off. Incognito chats are kept in memory only and vanish when you leave them.
 - Your messages, tool results and attachments go to the provider you configured. Nothing goes to the developer.
-- A few tools use public services by default, and each can be changed in Settings: DuckDuckGo for `web_search`, r.jina.ai for `read_webpage` and Open-Meteo for `get_weather`. Source pills load each site's favicon straight from that site. The update check talks to `api.github.com` when you tap it.
-- Permissions: internet, vibration, microphone (dictation), notifications, exact alarms and boot (reminders) and a foreground service (streaming in the background). Termux commands, All files access and the accessibility service for phone control are optional and stay off until you enable them. The app has no access to location, camera or contacts.
+- A few tools use public services by default, and each can be changed in Settings: DuckDuckGo for `web_search`, r.jina.ai for `read_webpage` and Open-Meteo for `get_weather`. Source pills load each site's favicon straight from that site. The update check talks to `api.github.com` on launch and when you tap it, and the skills catalog search talks to `skills.sh`. The optional Linux shell downloads its Alpine rootfs from `dl-cdn.alpinelinux.org`.
+- Permissions: internet, vibration, microphone (dictation), notifications, exact alarms and boot (reminders), a foreground service (streaming in the background), installing updates (the in-app update download) and biometrics (the assistant lock). Termux commands, All files access and the accessibility service for phone control are optional and stay off until you enable them. The app has no access to location, camera or contacts.
 
 ## Build
 
@@ -179,7 +206,7 @@ You need JDK 17 and the Android SDK with platform 37 (`sdk.dir` in `local.proper
 
 The unit tests run on the JVM and need no device or emulator.
 
-Built with Kotlin, Jetpack Compose, Room, DataStore, OkHttp, Coil, Chaquopy, Shizuku and dyn4j.
+Built with Kotlin, Jetpack Compose, Room, DataStore, OkHttp, Coil, Chaquopy, proot, Shizuku and dyn4j.
 
 ## Contributing
 
