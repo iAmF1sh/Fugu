@@ -25,6 +25,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import dev.fish.fugu.feature.chat.ChatScreen
+import dev.fish.fugu.feature.chat.SubagentScreen
 import dev.fish.fugu.feature.main.MainScreen
 import dev.fish.fugu.feature.main.UpdateDownloadDialog
 import dev.fish.fugu.feature.mode.ModeScreen
@@ -169,6 +170,17 @@ private fun AppNavGraph(start: Any, chatToOpen: String?, onChatOpened: () -> Uni
             ChatScreen(
                 chatId = route.chatId,
                 focusMessageId = route.focusMessageId,
+                onBack = navController::popBackStack,
+                onOpenChat = { navController.navigate(ChatRoute(it)) },
+                onOpenFolder = { navController.navigate(it.toRoute()) },
+                onOpenSubagent = { id, incognito -> navController.navigate(SubagentRoute(id, incognito)) },
+            )
+        }
+        screen<SubagentRoute>(backMotion) { entry ->
+            val route = entry.toRoute<SubagentRoute>()
+            SubagentScreen(
+                chatId = route.chatId,
+                incognito = route.incognito,
                 onBack = navController::popBackStack,
                 onOpenChat = { navController.navigate(ChatRoute(it)) },
                 onOpenFolder = { navController.navigate(it.toRoute()) },

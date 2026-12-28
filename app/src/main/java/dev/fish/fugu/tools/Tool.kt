@@ -1,9 +1,11 @@
 package dev.fish.fugu.tools
 
 import dev.fish.fugu.data.attachments.Attachment
+import dev.fish.fugu.data.changes.ChangeSource
 import dev.fish.fugu.data.settings.ToolPermission
 import dev.fish.fugu.data.settings.ToolSettings
 import dev.fish.fugu.llm.ToolSpec
+import dev.fish.fugu.subagents.SubagentLauncher
 import dev.fish.fugu.tools.system.BackgroundCommands
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
@@ -26,6 +28,10 @@ interface Tool {
 
     val timeoutMs: Long get() = DEFAULT_TOOL_TIMEOUT_MS
 
+    val runsAlongside: Boolean get() = false
+
+    fun spec(settings: ToolSettings): ToolSpec = spec
+
     fun promptNote(settings: ToolSettings): String? = null
 
     suspend fun execute(arguments: JsonObject, settings: ToolSettings): ToolOutcome
@@ -33,7 +39,13 @@ interface Tool {
     suspend fun execute(arguments: JsonObject, settings: ToolSettings, context: ToolContext): ToolOutcome = execute(arguments, settings)
 }
 
-data class ToolContext(val chatId: String, val callId: String? = null, val commands: BackgroundCommands? = null)
+data class ToolContext(
+    val chatId: String,
+    val commands: BackgroundCommands? = null,
+    val callId: String? = null,
+    val subagents: SubagentLauncher? = null,
+    val changeOwner: ChangeSource? = null,
+)
 
 interface ContextualTool : Tool {
     override suspend fun execute(arguments: JsonObject, settings: ToolSettings): ToolOutcome =

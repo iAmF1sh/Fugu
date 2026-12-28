@@ -12,6 +12,7 @@ import dev.fish.fugu.data.db.MessageEntity
 import dev.fish.fugu.data.db.MessageHit
 import dev.fish.fugu.data.db.MessageRole
 import dev.fish.fugu.data.db.MessageStatus
+import dev.fish.fugu.data.db.SubagentRow
 import dev.fish.fugu.data.db.UsageRow
 import dev.fish.fugu.data.db.TitleSource
 import dev.fish.fugu.data.settings.ModelSelection
@@ -76,6 +77,32 @@ class ChatRepository(
         chatDao.insert(chat)
         return chat
     }
+
+    suspend fun createSubagent(title: String, selection: ModelSelection, agentId: String, tint: ChatTint, parentChatId: String, parentCallId: String?): ChatEntity {
+        val now = clock()
+        val chat = ChatEntity(
+            id = UUID.randomUUID().toString(),
+            title = title,
+            createdAt = now,
+            updatedAt = now,
+            providerId = selection.providerId,
+            modelId = selection.modelId,
+            reasoningEffort = selection.reasoningEffort?.wireName,
+            colorKey = tint.key,
+            titleSource = TitleSource.USER,
+            agentId = agentId,
+            parentChatId = parentChatId,
+            parentCallId = parentCallId,
+        )
+        chatDao.insert(chat)
+        return chat
+    }
+
+    suspend fun subagentTints(chatId: String): List<ChatTint> = chatDao.subagentColors(chatId).mapNotNull(ChatTint::of)
+
+    suspend fun setParentCall(chatId: String, callId: String?) = chatDao.setParentCall(chatId, callId)
+
+    fun observeSubagents(chatId: String): Flow<List<SubagentRow>> = chatDao.observeSubagents(chatId)
 
     suspend fun appendUserMessage(chatId: String, text: String, attached: List<Attachment>, contextNote: String? = null): MessageEntity =
         append(
@@ -242,6 +269,7 @@ class ChatRepository(
     suspend fun purgeExpiredTrash() = deleteForever(chatDao.trashedBefore(clock() - TRASH_RETENTION_MS))
 
     private suspend fun delete(chatId: String) {
+        chatDao.children(chatId).forEach { delete(it) }
         val attached = messageDao.all(chatId).flatMap { Attachment.decode(it.attachmentsJson) } + drafts.read(chatId).attachments
         chatDao.delete(chatId)
         drafts.forget(chatId)

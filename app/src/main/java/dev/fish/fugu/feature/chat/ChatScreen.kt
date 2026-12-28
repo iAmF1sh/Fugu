@@ -25,6 +25,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
@@ -115,6 +117,7 @@ fun ChatScreen(
     onBack: () -> Unit,
     onOpenChat: (String) -> Unit,
     onOpenFolder: (LibraryLocation) -> Unit,
+    onOpenSubagent: (chatId: String, incognito: Boolean) -> Unit,
     focusMessageId: String? = null,
 ) {
     var incognito by rememberSaveable { mutableStateOf(false) }
@@ -127,6 +130,12 @@ fun ChatScreen(
         )
     }
     val state by viewModel.state.collectAsStateWithLifecycle()
+    if (chatId != null && state.parentChatId != null) {
+        SubagentScreen(chatId, incognito, onBack, onOpenChat, onOpenFolder)
+        return
+    }
+    val subagents by viewModel.subagents.collectAsStateWithLifecycle()
+    var openedSubagents by rememberSaveable { mutableStateOf<String?>(null) }
     val error by viewModel.errors.collectAsStateWithLifecycle()
     val speechError by viewModel.speechError.collectAsStateWithLifecycle()
     val speakingId by viewModel.speakingId.collectAsStateWithLifecycle()
@@ -163,6 +172,18 @@ fun ChatScreen(
     LaunchedEffect(hasMessages) {
         if (chatId == null && hasMessages && !knockout.isPlaying) handoff.play()
     }
+    val subagentGroups = remember(state.messages, subagents) { SubagentList.groups(state.messages, subagents) }
+    val currentSubagents = remember(state.messages, subagents) { SubagentList.current(state.messages, subagents) }
+    val dockedSubagents = openedSubagents?.let { group -> if (group == CURRENT_SUBAGENTS) currentSubagents else subagentGroups[group].orEmpty() } ?: currentSubagents
+    if (dockedSubagents.isEmpty()) openedSubagents = null
+    val openSubagent = { id: String -> onOpenSubagent(id, state.incognito) }
+    val subagentLinks = remember(subagentGroups, subagents) {
+        SubagentLinks(
+            groups = subagentGroups,
+            onOpenGroup = { replyId -> subagentGroups[replyId].orEmpty().let { group -> if (group.size == 1) openSubagent(group.single().id) else openedSubagents = replyId } },
+        )
+    }
+    BackHandler(enabled = openedSubagents != null) { openedSubagents = null }
     val pickAttachment = rememberAttachPicker(viewModel::attach)
     val composerFocus = remember { FocusRequester() }
     LaunchedEffect(editingId) {
@@ -326,7 +347,7 @@ fun ChatScreen(
                                     onToggleSpeech = viewModel::toggleSpeech,
                                     onSend = viewModel::send,
                                     onApproval = viewModel::respondToApproval,
-                                    bottomPadding = composerHeight + COMPOSER_GAP,
+                                    bottomPadding = composerHeight + COMPOSER_GAP + if (currentSubagents.isEmpty()) 0.dp else PILL_HEIGHT + DOCK_GAP,
                                     topPadding = headerClearance,
                                     scrollButtonPadding = composerHeight,
                                     focusItemId = state.focusItemId,
@@ -342,6 +363,7 @@ fun ChatScreen(
                                     changes = changes,
                                     changesStyle = state.changesStyle,
                                     onOpenChanges = { reviewing = it },
+                                    subagents = subagentLinks,
                                 )
                             }
                             if (isEmpty || handoff.isActive) {
@@ -367,6 +389,9 @@ fun ChatScreen(
                             } else {
                                 Column(composerModifier) {
                                     state.compactOffer?.let { used -> CompactOffer(used, onCompact = viewModel::compact, onDismiss = viewModel::dismissCompactOffer) }
+                                    subagents.firstOrNull { it.approval != null }?.let { asking ->
+                                        ApprovalCard(asking.approval!!, onDecision = { viewModel.respondToSubagent(asking, it) }, Modifier.padding(bottom = 8.dp), askedBy = asking.title)
+                                    }
                                     if (editingId != null) EditBanner(onCancel = finishEdit)
                                     if (state.pinnedIds.isNotEmpty()) {
                                         PinnedBar(
@@ -417,6 +442,16 @@ fun ChatScreen(
                                     )
                                 }
                             }
+                            if (openedSubagents != null) {
+                                Box(Modifier.fillMaxSize().padding(bottom = composerHeight).pointerInput(Unit) { detectTapGestures { openedSubagents = null } })
+                            }
+                            FloatingSubagents(
+                                subagents = dockedSubagents,
+                                expanded = openedSubagents != null,
+                                onExpand = { openedSubagents = CURRENT_SUBAGENTS },
+                                actions = SubagentActions(onOpen = openSubagent, onStop = viewModel::stopSubagent, onStopAll = viewModel::stopSubagents),
+                                modifier = Modifier.align(Alignment.BottomStart).padding(start = 12.dp, end = 12.dp, bottom = composerHeight + DOCK_GAP),
+                            )
                             if (compactHeader) topBar(Modifier.align(Alignment.TopCenter))
                         }
                     }
@@ -444,8 +479,8 @@ fun MessageList(
     showUsage: Boolean,
     typing: TypingStyle,
     speakingId: String?,
-    onRegenerate: (ChatItem.Reply) -> Unit,
-    onContinue: () -> Unit,
+    onRegenerate: ((ChatItem.Reply) -> Unit)?,
+    onContinue: (() -> Unit)?,
     onToggleSpeech: (ChatItem.Reply) -> Unit,
     onSend: (String) -> Unit,
     onApproval: (ToolCallUi, ApprovalDecision) -> Unit,
@@ -466,6 +501,9 @@ fun MessageList(
     changes: Map<String, ReplyChanges> = emptyMap(),
     changesStyle: ChangesStyle = ChangesStyle.COMPACT,
     onOpenChanges: ((String) -> Unit)? = null,
+    canSpeak: Boolean = true,
+    subagents: SubagentLinks? = null,
+    userHeader: (@Composable () -> Unit)? = null,
 ) {
     val handoffTargetId = if (avatarHandoff?.isActive == true) messages.firstOrNull { it is ChatItem.Reply }?.id else null
     val newestId = messages.lastOrNull()?.id
@@ -522,7 +560,12 @@ fun MessageList(
                         },
                     )
                 when (item) {
-                    is ChatItem.User -> UserMessage(
+                    is ChatItem.User -> if (userHeader != null) {
+                        Column(placed, horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            userHeader()
+                            UserMessage(item)
+                        }
+                    } else UserMessage(
                         item,
                         placed.sentEntrance(sendEntrance, item.id == newestUserId, item.id),
                         pinned = item.id in pinnedIds,
@@ -536,13 +579,15 @@ fun MessageList(
                         },
                     )
                     is ChatItem.Compaction -> CompactionDivider(item, placed)
+                    is ChatItem.SubagentNotice -> SubagentNoticeRow(item, subagents, placed)
                     is ChatItem.LoadEarlier -> LoadEarlierRow(onClick = { onLoadEarlier?.invoke() }, modifier = placed)
                     is ChatItem.Reply -> AssistantReply(
                         item,
                         showUsage = showUsage,
                         typing = typing,
                         isSpeaking = item.id == speakingId,
-                        onRegenerate = { onRegenerate(item) },
+                        canSpeak = canSpeak,
+                        onRegenerate = onRegenerate?.let { regenerate -> { regenerate(item) } },
                         onContinue = onContinue,
                         onToggleSpeech = { onToggleSpeech(item) },
                         onSend = onSend,
@@ -555,6 +600,8 @@ fun MessageList(
                         changes = changes[item.id],
                         changesStyle = changesStyle,
                         onOpenChanges = onOpenChanges?.let { open -> { open(item.id) } },
+                        subagents = subagents?.groups?.get(item.id).orEmpty(),
+                        onOpenSubagents = { subagents?.onOpenGroup?.invoke(item.id) },
                     )
                 }
             }
@@ -618,6 +665,7 @@ private fun List<ChatItem>.textOf(messageId: String): String =
         when (item) {
             is ChatItem.User -> item.content
             is ChatItem.Compaction, ChatItem.LoadEarlier -> ""
+            is ChatItem.SubagentNotice -> item.title
             is ChatItem.Reply -> item.end?.fullText ?: item.parts.filterIsInstance<ReplyPart.Text>().joinToString(" ") { it.content }
         }
     }.orEmpty().replace('\n', ' ').trim()
@@ -654,6 +702,9 @@ fun EmptyConversation(
         )
     }
 }
+
+private const val CURRENT_SUBAGENTS = "current"
+private val DOCK_GAP = 4.dp
 
 private class VersionJump(val targetId: String, val offset: Int)
 

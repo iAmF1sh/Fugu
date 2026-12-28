@@ -214,8 +214,8 @@ private fun PlateLog(state: ChatUiState, modifier: Modifier) {
     ) {
         items(state.messages.asReversed(), key = { it.id }) { item ->
             when (item) {
-                is ChatItem.Compaction, ChatItem.LoadEarlier -> Unit
                 is ChatItem.User -> UserMessage(item)
+                is ChatItem.Compaction, is ChatItem.SubagentNotice, ChatItem.LoadEarlier -> Unit
                 is ChatItem.Reply -> Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     item.parts.forEach { part ->
                         when (part) {

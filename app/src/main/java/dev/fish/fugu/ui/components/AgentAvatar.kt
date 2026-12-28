@@ -9,6 +9,10 @@ import dev.fish.fugu.ui.avatar.AgentLook
 import dev.fish.fugu.ui.avatar.BotAvatar
 import dev.fish.fugu.ui.avatar.KnockoutStage
 import dev.fish.fugu.ui.avatar.LocalAgentLook
+import dev.fish.fugu.ui.avatar.OrbMood
+import dev.fish.fugu.ui.avatar.SubagentOrb
+import dev.fish.fugu.data.chat.ChatTint
+import androidx.compose.ui.graphics.Color
 import dev.fish.fugu.ui.avatar.TypingAttention
 
 @Composable
@@ -24,6 +28,10 @@ fun AgentAvatar(
     watchingBelow: Boolean = false,
     lookAt: Offset = Offset.Zero,
 ) {
+    if (look.isSubagent) {
+        SubagentAvatar(if (isWorking) OrbMood.WORKING else OrbMood.RESTING, modifier, size, look.tint)
+        return
+    }
     val colors = look.tint.boldColors()
     BotAvatar(
         isWorking = isWorking,
@@ -40,4 +48,16 @@ fun AgentAvatar(
         watchingBelow = watchingBelow,
         lookAt = lookAt,
     )
+}
+
+@Composable
+fun SubagentAvatar(
+    mood: OrbMood,
+    modifier: Modifier = Modifier,
+    size: Dp = 32.dp,
+    tint: ChatTint = ChatTint.THEME,
+    ring: Color = Color.Unspecified,
+) {
+    val colors = tint.boldColors()
+    SubagentOrb(mood, size, modifier, bodyColor = colors.container, eyeColor = colors.content, ring = ring)
 }

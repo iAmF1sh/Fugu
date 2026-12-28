@@ -14,6 +14,7 @@ import dev.fish.fugu.data.db.MessageStatus
 import dev.fish.fugu.llm.TokenUsage
 import dev.fish.fugu.llm.ToolCall
 import dev.fish.fugu.net.NetworkFailureKind
+import dev.fish.fugu.subagents.SubagentReport
 import dev.fish.fugu.tools.ChartSpec
 import dev.fish.fugu.tools.ReplyUi
 import dev.fish.fugu.tools.ShowChartTool
@@ -54,6 +55,8 @@ sealed interface ChatItem {
     ) : ChatItem
 
     data class Compaction(override val id: String, val before: Int?, val after: Int?) : ChatItem
+
+    data class SubagentNotice(override val id: String, val title: String, val subagentIds: List<String>, val attachments: List<Attachment> = emptyList()) : ChatItem
 
     data object LoadEarlier : ChatItem {
         override val id = "load-earlier"
@@ -135,7 +138,12 @@ object ChatTimeline {
                 items += ChatItem.Compaction(row.id, row.promptTokens, row.completionTokens)
             } else {
                 flushReply(isLatest = false)
-                items += ChatItem.User(row.id, row.content, Attachment.decode(row.attachmentsJson), versions[row.id])
+                val reporters = SubagentReport.idsIn(row.contextNote)
+                items += if (reporters.isNotEmpty()) {
+                    ChatItem.SubagentNotice(row.id, row.content, reporters, Attachment.decode(row.attachmentsJson))
+                } else {
+                    ChatItem.User(row.id, row.content, Attachment.decode(row.attachmentsJson), versions[row.id])
+                }
             }
         }
         flushReply(isLatest = true)
