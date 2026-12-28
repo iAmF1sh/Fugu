@@ -126,6 +126,16 @@ fun ChatInput(
     val slashMatches = SlashCommands.matches(text, skills)
     val dictationState = dictation?.state ?: DictationState.Idle
     val isDictating = dictationState != DictationState.Idle
+    var liveSeen by remember { mutableStateOf<String?>(null) }
+    val liveNow = dictation?.liveText?.value?.takeIf { dictationState is DictationState.Recording }
+    val nextLive = when {
+        liveNow != null -> liveNow
+        dictationState == DictationState.Transcribing -> liveSeen
+        else -> null
+    }
+    if (nextLive != liveSeen) liveSeen = nextLive
+    val typingLive = nextLive != null
+    val shownText = if (nextLive != null && nextLive.isNotBlank()) appendDictated(text, nextLive) else text
     val steering = steerable && isStreaming && canSend && !isDictating
     val action = when {
         isStreaming && !steering -> ComposerAction.STOP
@@ -134,9 +144,9 @@ fun ChatInput(
         else -> ComposerAction.DICTATE
     }
     var wrappedAt by remember { mutableStateOf<Int?>(null) }
-    val settledAt = ComposerStacking.settle(wrappedAt, text)
+    val settledAt = ComposerStacking.settle(wrappedAt, shownText)
     if (settledAt != wrappedAt) wrappedAt = settledAt
-    val stacked = ComposerStacking.isStacked(settledAt, text) && !isDictating
+    val stacked = ComposerStacking.isStacked(settledAt, shownText) && (!isDictating || typingLive)
     var sentText by remember { mutableStateOf<String?>(null) }
     var attachOpen by remember { mutableStateOf(false) }
     var attachClosedAt by remember { mutableLongStateOf(0L) }
@@ -195,7 +205,14 @@ fun ChatInput(
         )
     }
     val field = @Composable { fieldModifier: Modifier ->
-        if (isDictating && dictation != null) {
+        if (nextLive != null) {
+            LiveDictationText(
+                base = QuoteMarks.plain(text),
+                live = nextLive,
+                onLineCount = { lines -> wrappedAt = ComposerStacking.wrappedAfter(wrappedAt, shownText, lines) },
+                modifier = fieldModifier,
+            )
+        } else if (isDictating && dictation != null) {
             DictationStrip(
                 state = dictationState,
                 levels = dictation.levels,

@@ -8,9 +8,14 @@ import dev.fish.fugu.data.settings.SettingsRepository
 import dev.fish.fugu.llm.ProviderException
 import dev.fish.fugu.llm.TranscriptionClient
 import dev.fish.fugu.ui.text.UiText
+import dev.fish.fugu.voice.local.LocalDictation
+import dev.fish.fugu.voice.local.LocalSpeech
+import dev.fish.fugu.voice.local.MicrophoneUnavailableException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -34,13 +39,17 @@ class DictationViewModel(
     private val recorder: VoiceRecorder,
     private val transcriber: TranscriptionClient,
     private val settings: SettingsRepository,
+    private val local: LocalSpeech? = null,
     private val clock: () -> Long = System::currentTimeMillis,
 ) : ViewModel() {
     private val _state = MutableStateFlow<DictationState>(DictationState.Idle)
     private val _levels = MutableStateFlow<List<Float>>(emptyList())
     private val _elapsedMs = MutableStateFlow(0L)
+    private val _liveText = MutableStateFlow<String?>(null)
     private val _transcripts = Channel<String>(Channel.BUFFERED)
     private var job: Job? = null
+    private var localSession: LocalDictation? = null
+    private var starting = false
 
     val state: StateFlow<DictationState> = _state.asStateFlow()
 
@@ -48,10 +57,24 @@ class DictationViewModel(
 
     val elapsedMs: StateFlow<Long> = _elapsedMs.asStateFlow()
 
+    val liveText: StateFlow<String?> = _liveText.asStateFlow()
+
     val transcripts: Flow<String> = _transcripts.receiveAsFlow()
 
     fun start() {
-        if (_state.value is DictationState.Recording || _state.value is DictationState.Transcribing) return
+        if (starting || _state.value is DictationState.Recording || _state.value is DictationState.Transcribing) return
+        starting = true
+        job = viewModelScope.launch {
+            try {
+                val voice = settings.current().voice
+                if (voice.usesLocalRecognition) startLocal(voice.language) else startCloud()
+            } finally {
+                starting = false
+            }
+        }
+    }
+
+    private suspend fun startCloud() {
         try {
             recorder.start()
         } catch (e: IOException) {
@@ -60,14 +83,66 @@ class DictationViewModel(
         }
         _levels.value = emptyList()
         _elapsedMs.value = 0L
+        _liveText.value = null
         _state.value = DictationState.Recording
-        job = viewModelScope.launch { trackRecording(startedAt = clock()) }
+        trackRecording(startedAt = clock(), level = { recorder.level() }, liveText = { null })
+    }
+
+    private suspend fun startLocal(language: String) {
+        val noModel = DictationState.Failed(UiText.Resource(R.string.dictation_error_no_local_model))
+        val engine = local ?: run {
+            _state.value = noModel
+            return
+        }
+        val route = engine.route(language)
+        if (route == null) {
+            _state.value = noModel
+            return
+        }
+        val session = try {
+            engine.begin(route)
+        } catch (e: MicrophoneUnavailableException) {
+            _state.value = DictationState.Failed(UiText.Resource(R.string.dictation_error_microphone_unavailable))
+            return
+        } catch (e: IOException) {
+            _state.value = DictationState.Failed(
+                UiText.Resource(R.string.dictation_error_local_failed, listOf(e.message ?: e.javaClass.simpleName)),
+            )
+            return
+        }
+        if (!currentCoroutineContext().isActive) {
+            session.cancel()
+            return
+        }
+        localSession = session
+        _levels.value = emptyList()
+        _elapsedMs.value = 0L
+        _liveText.value = session.liveText.ifEmpty { null }
+        _state.value = DictationState.Recording
+        trackRecording(startedAt = clock(), level = { session.level }, liveText = { session.liveText.ifEmpty { null } })
     }
 
     fun finish() {
         if (_state.value !is DictationState.Recording) return
         job?.cancel()
         resetLiveLevels()
+        localSession?.let { finishLocal(it) } ?: finishCloud()
+    }
+
+    private fun finishLocal(session: LocalDictation) {
+        _state.value = DictationState.Transcribing
+        job = viewModelScope.launch {
+            val text = try {
+                session.stop()
+            } finally {
+                localSession = null
+            }
+            if (text.isNotEmpty()) _transcripts.send(text)
+            _state.value = if (text.isEmpty()) DictationState.Failed(UiText.Resource(R.string.dictation_error_no_speech)) else DictationState.Idle
+        }
+    }
+
+    private fun finishCloud() {
         val audio = try {
             recorder.stop()
         } catch (e: RecordingTooShortException) {
@@ -99,6 +174,8 @@ class DictationViewModel(
 
     fun cancel() {
         job?.cancel()
+        localSession?.cancel()
+        localSession = null
         recorder.cancel()
         resetLiveLevels()
         _state.value = DictationState.Idle
@@ -113,18 +190,19 @@ class DictationViewModel(
         if (_state.value is DictationState.Failed) _state.value = DictationState.Idle
     }
 
-    private suspend fun trackRecording(startedAt: Long) {
+    private suspend fun trackRecording(startedAt: Long, level: () -> Float, liveText: () -> String?) {
         val limit = recordingLimitMs()
         val smoother = LevelSmoother()
         val contrast = LevelContrast()
         var levels = emptyList<Float>()
         while (true) {
             val elapsed = clock() - startedAt
-            val perceptual = AudioLevel.perceptual(recorder.level())
-            val level = smoother.accept(contrast.accept(perceptual))
-            levels = (levels + level).takeLast(WAVEFORM_BARS)
+            val perceptual = AudioLevel.perceptual(level())
+            val smoothed = smoother.accept(contrast.accept(perceptual))
+            levels = (levels + smoothed).takeLast(WAVEFORM_BARS)
             _elapsedMs.value = elapsed
             _levels.value = levels
+            _liveText.value = liveText()
             if (elapsed >= limit) return finish()
             delay(LEVEL_POLL_MS)
         }
@@ -133,6 +211,7 @@ class DictationViewModel(
     private fun resetLiveLevels() {
         _levels.value = emptyList()
         _elapsedMs.value = 0L
+        _liveText.value = null
     }
 
     private suspend fun recordingLimitMs(): Long =
@@ -145,6 +224,7 @@ class DictationViewModel(
     }
 
     override fun onCleared() {
+        localSession?.cancel()
         recorder.cancel()
     }
 
