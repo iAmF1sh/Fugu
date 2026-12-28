@@ -225,7 +225,7 @@ class AppContainer(context: Context) {
             ReadWebpageTool(PageFetcher(httpClients)),
             WeatherTool(httpClients),
             ReadScreenTool(screenContext),
-            PhoneScreenTool(phoneControl),
+            PhoneScreenTool(phoneControl, attachments),
             PhoneScreenshotTool(phoneControl, attachments),
             PhoneActionTool(phoneControl, attachments),
             PhoneHandoffTool(phoneControl, prompts, phoneSounds, appContext),
