@@ -424,7 +424,7 @@ private class CaretTracker {
 private val COMPOSER_INSET = 6.dp
 private val FIELD_SIDE_INSET = 12.dp
 private val FIELD_VERTICAL_INSET = 12.dp
-private val FIELD_MIN_HEIGHT = 48.dp
+internal val FIELD_MIN_HEIGHT = 48.dp
 private val ACTION_SIZE = 48.dp
 private const val LIGHT_CONTAINER_LUMINANCE = 0.5f
 private val ICON_ON_LIGHT = Color(0xFF1B1B21)
