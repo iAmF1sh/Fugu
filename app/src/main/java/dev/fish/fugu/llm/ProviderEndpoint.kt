@@ -10,7 +10,7 @@ import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.Request
 
 class ProviderEndpoint(
-    private val provider: ProviderProfile,
+    val provider: ProviderProfile,
     private val key: String = provider.keyPool.firstOrNull()?.value.orEmpty(),
     private val sessionId: String? = null,
 ) {

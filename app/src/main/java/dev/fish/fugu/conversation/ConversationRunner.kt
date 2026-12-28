@@ -35,13 +35,16 @@ import dev.fish.fugu.llm.ReasoningTrace
 import dev.fish.fugu.llm.ToolCall
 import dev.fish.fugu.llm.ToolCallAccumulator
 import dev.fish.fugu.llm.isOfficialOpenAi
+import dev.fish.fugu.llm.isOpenRouter
 import dev.fish.fugu.llm.TokenUsage
 import dev.fish.fugu.llm.ToolSpec
 import dev.fish.fugu.llm.carriesReasoning
 import dev.fish.fugu.llm.promptFingerprint
 import dev.fish.fugu.llm.rejectsReplayedReasoning
 import dev.fish.fugu.llm.withoutReasoning
+import dev.fish.fugu.prompt.PromptBasis
 import dev.fish.fugu.prompt.PromptLayer
+import dev.fish.fugu.prompt.PromptPins
 import dev.fish.fugu.prompt.SystemPromptRenderer
 import dev.fish.fugu.tools.ToolContext
 import dev.fish.fugu.tools.ToolOutcome
@@ -101,6 +104,7 @@ class ConversationRunner(
     private val queueLock = Any()
     private val _queues = MutableStateFlow<Map<String, List<QueuedMessage>>>(emptyMap())
     private val background = BackgroundCommands(scope)
+    private val pins = PromptPins(clock)
 
     val drafts: StateFlow<Map<String, StreamingDraft>> = _drafts.asStateFlow()
 
@@ -232,17 +236,10 @@ class ConversationRunner(
         val info = catalog.infoLoaded(model.provider.id, model.modelId)
         val history = Compaction.effective(chats.history(chatId))
         check(history.any { it.role == MessageRole.USER || it.role == MessageRole.ASSISTANT }) { "Nothing to compact yet" }
-        val turns = buildTurns(agent, toolSettings, history, continuing = "", family = info.family) + ChatTurn(ChatTurn.Role.USER, Compaction.INSTRUCTION)
-        val options = CompletionOptions(
-            reasoningEffort = null,
-            reasoningControl = info.traits.reasoningControl,
-            output = info.traits.output,
-            explicitCaching = info.family == ModelFamily.CLAUDE,
-            sessionId = OpenCodeSession.of(chatId),
-        )
+        val turns = buildTurns(chatId, agent, toolSettings, history, continuing = "", family = info.family) + ChatTurn(ChatTurn.Role.USER, Compaction.INSTRUCTION)
         val summary = StringBuilder()
         var usage: TokenUsage? = null
-        streamResilient(model, turns, toolSpecsFor(info, toolSettings), options).collect { event ->
+        streamResilient(chatId, model, turns, toolSpecsFor(info, toolSettings), optionsFor(chatId, model, info, isSubagent = false)).collect { event ->
             when (event) {
                 is CompletionEvent.ContentDelta -> summary.append(event.text)
                 is CompletionEvent.Usage -> usage = event.usage.pricedWith(info.pricing)
@@ -252,6 +249,7 @@ class ConversationRunner(
         val text = summary.toString().trim()
         check(text.isNotEmpty()) { "The model returned an empty summary" }
         chats.appendCompaction(chatId, model.modelId, text, usage ?: estimatedUsage(turns, text))
+        pins.release(chatId)
     }
 
     private fun estimatedUsage(turns: List<ChatTurn>, summary: String) =
@@ -349,25 +347,17 @@ class ConversationRunner(
     ): RoundOutcome {
         tools.awaitReady()
         val info = catalog.infoLoaded(model.provider.id, model.modelId)
-        val traits = info.traits
-        val options = CompletionOptions(
-            reasoningEffort = model.reasoningEffort?.takeIf { traits.reasoning },
-            reasoningControl = traits.reasoningControl,
-            output = traits.output,
-            explicitCaching = info.family == ModelFamily.CLAUDE,
-            nativeImageTool = model.provider.format == ApiFormat.OPENAI_RESPONSES && model.provider.isOfficialOpenAi,
-            sessionId = OpenCodeSession.of(chatId),
-        )
+        val options = optionsFor(chatId, model, info, isSubagent = false)
         val toolSpecs = toolSpecsFor(info, toolSettings)
         val message = resumed?.let { chats.reopen(it, model.modelId) } ?: chats.startAssistantMessage(chatId, model.modelId)
         val written = resumed?.content.orEmpty()
-        val turns = buildTurns(agent, toolSettings, chats.history(chatId).filterNot { it.id == message.id }, continuing = written, family = info.family, unlocked = unlockedRuns.containsKey(chatId))
+        val turns = buildTurns(chatId, agent, toolSettings, chats.history(chatId).filterNot { it.id == message.id }, continuing = written, family = info.family, unlocked = unlockedRuns.containsKey(chatId))
         val prompt = promptFingerprint(turns, toolSpecs)
         val accumulator = ToolCallAccumulator()
         var draft = StreamingDraft(message.id, content = written, reasoning = "", toolCalls = emptyList(), runningCallIds = emptySet(), awaitingCallId = null, usage = null)
         publish(chatId, draft)
         try {
-            streamResilient(model, turns, toolSpecs, options).collect { event ->
+            streamResilient(chatId, model, turns, toolSpecs, options).collect { event ->
                 draft = when (event) {
                     is CompletionEvent.ContentDelta -> draft.copy(content = draft.content + event.text)
                     is CompletionEvent.ReasoningDelta -> draft.copy(reasoning = draft.reasoning + event.text)
@@ -397,7 +387,20 @@ class ConversationRunner(
         val toolSettings = agent.tools(current.tools)
         tools.awaitReady()
         val info = catalog.infoLoaded(model.provider.id, model.modelId)
-        return PromptPreview(buildTurns(agent, toolSettings, chats.history(chatId), continuing = "", family = info.family), toolSpecsFor(info, toolSettings))
+        return PromptPreview(buildTurns(chatId, agent, toolSettings, chats.history(chatId), continuing = "", family = info.family), toolSpecsFor(info, toolSettings))
+    }
+
+    private fun optionsFor(chatId: String, model: ResolvedModel, info: ModelInfo, isSubagent: Boolean): CompletionOptions {
+        val traits = info.traits
+        return CompletionOptions(
+            reasoningEffort = model.reasoningEffort?.takeIf { traits.reasoning },
+            reasoningControl = traits.reasoningControl,
+            output = traits.output,
+            explicitCaching = info.family == ModelFamily.CLAUDE || (info.family == ModelFamily.QWEN && model.provider.isOpenRouter),
+            nativeImageTool = model.provider.format == ApiFormat.OPENAI_RESPONSES && model.provider.isOfficialOpenAi,
+            sessionId = OpenCodeSession.of(chatId),
+            longLivedPrompt = !isSubagent,
+        )
     }
 
     private fun toolSpecsFor(info: ModelInfo, toolSettings: ToolSettings): List<ToolSpec> =
@@ -423,6 +426,7 @@ class ConversationRunner(
     }
 
     private suspend fun buildTurns(
+        chatId: String,
         agent: AgentProfile,
         toolSettings: ToolSettings,
         fullHistory: List<MessageEntity>,
@@ -435,16 +439,23 @@ class ConversationRunner(
         history.flatMap { Attachment.decode(it.attachmentsJson) }.forEach { attachment ->
             attachments.contentFor(attachment)?.let { contents[attachment.id] = it }
         }
-        return TurnAssembler.assemble(
-            systemPrompt.render(
-                agent,
-                tools.promptNotes(toolSettings),
-                if (unlocked || gate.privateContextAllowed()) memories.instant() else emptyList(),
-                activeSkills(toolSettings),
-                layer = PromptLayer.text(family),
-            ),
-            history, contents, continuing,
+        return TurnAssembler.assemble(promptFor(chatId, agent, toolSettings, family, unlocked), history, contents, continuing)
+    }
+
+    private suspend fun promptFor(chatId: String, agent: AgentProfile, toolSettings: ToolSettings, family: ModelFamily?, unlocked: Boolean): String {
+        val isPrivate = unlocked || gate.privateContextAllowed()
+        val known = if (isPrivate) memories.instant() else emptyList()
+        val basis = PromptBasis(
+            agentName = agent.name,
+            template = agent.systemPromptTemplate,
+            accessNotes = tools.promptNotes(toolSettings),
+            skills = activeSkills(toolSettings),
+            layer = PromptLayer.text(family),
+            isPrivate = isPrivate,
         )
+        return pins.text(chatId, basis, known) {
+            systemPrompt.render(agent, basis.accessNotes, known, basis.skills, basis.layer)
+        }
     }
 
     private fun activeSkills(toolSettings: ToolSettings): List<Skill> =
@@ -461,16 +472,17 @@ class ConversationRunner(
         return ResolvedModel(provider, active.modelId, active.reasoningEffort)
     }
 
-    private fun streamResilient(model: ResolvedModel, turns: List<ChatTurn>, toolSpecs: List<ToolSpec>, options: CompletionOptions): Flow<CompletionEvent> =
-        streamWithReplayFallback(model, turns, toolSpecs, options).retryWhileSilent(onRetry = ::logRetry)
+    private fun streamResilient(chatId: String, model: ResolvedModel, turns: List<ChatTurn>, toolSpecs: List<ToolSpec>, options: CompletionOptions): Flow<CompletionEvent> =
+        streamWithReplayFallback(chatId, model, turns, toolSpecs, options).retryWhileSilent(onRetry = ::logRetry)
 
     private fun logRetry(attempt: Int, failure: ProviderException.Network, delayMs: Long) {
         Log.i(STREAM_LOG_TAG, "nothing received yet, retry $attempt in $delayMs ms after ${failure.kind}")
     }
 
-    private fun streamWithReplayFallback(model: ResolvedModel, turns: List<ChatTurn>, toolSpecs: List<ToolSpec>, options: CompletionOptions): Flow<CompletionEvent> =
+    private fun streamWithReplayFallback(chatId: String, model: ResolvedModel, turns: List<ChatTurn>, toolSpecs: List<ToolSpec>, options: CompletionOptions): Flow<CompletionEvent> =
         completions.stream(model.provider, model.modelId, turns, toolSpecs, options).catch { failure ->
             if (failure !is ProviderException.Http || !failure.rejectsReplayedReasoning() || !turns.carriesReasoning()) throw failure
+            chats.forgetReasoning(chatId)
             emitAll(completions.stream(model.provider, model.modelId, turns.withoutReasoning(), toolSpecs, options))
         }
 
