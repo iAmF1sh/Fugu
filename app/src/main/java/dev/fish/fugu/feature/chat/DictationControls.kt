@@ -19,6 +19,8 @@ class DictationControls(
     val levels: State<List<Float>>,
     /** Recording clock; read only inside the elapsed label. */
     val elapsedMs: State<Long>,
+    /** Live text from on-device recognition while recording, null for cloud providers. */
+    val liveText: State<String?>,
     val onStart: () -> Unit,
     val onFinish: () -> Unit,
     val onCancel: () -> Unit,
@@ -35,12 +37,14 @@ fun rememberDictationControls(
     val state by model.state.collectAsStateWithLifecycle()
     val levels = model.levels.collectAsStateWithLifecycle()
     val elapsedMs = model.elapsedMs.collectAsStateWithLifecycle()
+    val liveText = model.liveText.collectAsStateWithLifecycle()
     val deliver by rememberUpdatedState(onTranscript)
     LaunchedEffect(model) { model.transcripts.collect { deliver(it) } }
     return DictationControls(
         state = state,
         levels = levels,
         elapsedMs = elapsedMs,
+        liveText = liveText,
         onStart = {
             val granted = ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
             if (granted) model.start() else onPermissionMissing()

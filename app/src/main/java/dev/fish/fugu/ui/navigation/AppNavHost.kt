@@ -30,6 +30,7 @@ import dev.fish.fugu.feature.main.UpdateDownloadDialog
 import dev.fish.fugu.feature.mode.ModeScreen
 import dev.fish.fugu.data.settings.VoicePurpose
 import dev.fish.fugu.feature.settings.AgentEditorScreen
+import dev.fish.fugu.feature.settings.LocalSpeechScreen
 import dev.fish.fugu.feature.settings.VoicePageScreen
 import dev.fish.fugu.feature.settings.MemoryPageScreen
 import dev.fish.fugu.feature.settings.AgentPageScreen
@@ -282,6 +283,7 @@ private fun AppNavGraph(start: Any, chatToOpen: String?, onChatOpened: () -> Uni
                 page = entry.toRoute<VoicePageRoute>().page,
                 onBack = navController::popBackStack,
                 onEditProvider = { id, purpose -> navController.navigate(VoiceProviderEditorRoute(id, speech = purpose == VoicePurpose.SPEECH)) },
+                onOpenLocalSpeech = { navController.navigate(LocalSpeechRoute) },
             )
         }
         screen<McpServersRoute>(backMotion) {
@@ -292,6 +294,9 @@ private fun AppNavGraph(start: Any, chatToOpen: String?, onChatOpened: () -> Uni
         }
         screen<McpServerEditorRoute>(backMotion) { entry ->
             McpServerEditorScreen(serverId = entry.toRoute<McpServerEditorRoute>().serverId, onDone = navController::popBackStack)
+        }
+        screen<LocalSpeechRoute>(backMotion) {
+            LocalSpeechScreen(onBack = navController::popBackStack)
         }
         screen<VoiceProviderEditorRoute>(backMotion) { entry ->
             val route = entry.toRoute<VoiceProviderEditorRoute>()

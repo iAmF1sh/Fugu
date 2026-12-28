@@ -61,6 +61,8 @@ enum class InvokeInput { TEXT, VOICE }
 @Serializable
 enum class VoicePurpose { RECOGNITION, SPEECH }
 
+const val LOCAL_RECOGNITION_ID = "on-device"
+
 @Serializable
 data class VoiceSettings(
     @SerialName("providers") val recognitionProviders: List<VoiceProvider> = emptyList(),
@@ -73,8 +75,11 @@ data class VoiceSettings(
     val invokeInput: InvokeInput = InvokeInput.TEXT,
     val split: Boolean = false,
 ) {
+    val usesLocalRecognition: Boolean
+        get() = activeProviderId == LOCAL_RECOGNITION_ID || (activeProviderId == null && recognitionProviders.isEmpty())
+
     val transcriptionProvider: VoiceProvider?
-        get() = recognitionProviders.firstOrNull { it.id == activeProviderId } ?: recognitionProviders.firstOrNull()
+        get() = if (usesLocalRecognition) null else recognitionProviders.firstOrNull { it.id == activeProviderId } ?: recognitionProviders.firstOrNull()
 
     val speechProvider: VoiceProvider?
         get() = speechProviders.firstOrNull { it.id == speechProviderId } ?: speechProviders.firstOrNull()

@@ -117,6 +117,7 @@ import dev.fish.fugu.voice.SpeechSynthesizer
 import dev.fish.fugu.voice.SystemSpeechSynthesizer
 import dev.fish.fugu.voice.VoicePreviewPlayer
 import dev.fish.fugu.voice.VoiceRecorder
+import dev.fish.fugu.voice.local.LocalSpeech
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.Dispatchers
@@ -172,6 +173,7 @@ class AppContainer(context: Context) {
     val voiceList = VoiceListClient(httpClients)
     val modelCatalog = ModelCatalog(modelCatalogClient, File(appContext.filesDir, MODEL_CATALOG_DIR))
     val transcriptions = TranscriptionClient(httpClients)
+    val localSpeech = LocalSpeech(appContext, httpClients, applicationScope)
     val voicePreviews = VoicePreviewPlayer(httpClients, appContext.cacheDir, applicationScope)
     val inlineMedia = InlineMedia(appContext, visibility, applicationScope)
     val systemPrompt = SystemPromptRenderer(DeviceInfoProvider(context))
