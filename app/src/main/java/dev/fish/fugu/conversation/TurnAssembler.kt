@@ -37,7 +37,6 @@ object TurnAssembler {
         val keptCallIds = HashSet<String>()
         val turns = mutableListOf(ChatTurn(ChatTurn.Role.SYSTEM, systemPrompt))
         val toolImages = mutableListOf<String>()
-        val currentLoopStart = history.indexOfLast { it.role == MessageRole.USER } + 1
 
         fun flushToolImages() {
             if (toolImages.isEmpty()) return
@@ -45,7 +44,7 @@ object TurnAssembler {
             toolImages.clear()
         }
 
-        for ((position, message) in history.withIndex()) {
+        for (message in history) {
             if (message.role != MessageRole.TOOL) flushToolImages()
             when (message.role) {
                 MessageRole.USER -> if (message.status != MessageStatus.ERROR) {
@@ -55,7 +54,7 @@ object TurnAssembler {
                     val calls = decodeToolCalls(message.toolCallsJson).filter { it.id in answeredCallIds }
                     keptCallIds += calls.map { it.id }
                     val text = if (message.status == MessageStatus.ERROR) "" else message.content
-                    val trace = decodeTrace(message.reasoningTraceJson).takeIf { calls.isNotEmpty() && position >= currentLoopStart }
+                    val trace = decodeTrace(message.reasoningTraceJson).takeIf { calls.isNotEmpty() }
                     if (text.isNotBlank() || calls.isNotEmpty()) turns += ChatTurn(ChatTurn.Role.ASSISTANT, text, toolCalls = calls, reasoning = trace)
                 }
                 MessageRole.TOOL -> if (message.toolCallId in keptCallIds) {
@@ -75,8 +74,10 @@ object TurnAssembler {
         return markCacheBreakpoints(turns)
     }
 
-    private fun markCacheBreakpoints(turns: List<ChatTurn>): List<ChatTurn> = turns.mapIndexed { index, turn ->
-        if (index == 0 || index == turns.lastIndex) turn.copy(cacheBreakpoint = true) else turn
+    private fun markCacheBreakpoints(turns: List<ChatTurn>): List<ChatTurn> {
+        val endOfLastRequest = turns.indexOfLast { it.role == ChatTurn.Role.ASSISTANT } - 1
+        val marked = setOf(0, endOfLastRequest, turns.lastIndex)
+        return turns.mapIndexed { index, turn -> if (index in marked) turn.copy(cacheBreakpoint = true) else turn }
     }
 
     private fun userTurn(message: MessageEntity, contents: List<AttachmentContent>): ChatTurn {

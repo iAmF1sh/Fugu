@@ -253,6 +253,9 @@ abstract class MessageDao {
     @Query("SELECT modelId, createdAt, promptTokens, completionTokens, cachedTokens, costUsd FROM messages WHERE promptTokens IS NOT NULL AND completionTokens IS NOT NULL ORDER BY createdAt")
     abstract fun observeUsage(): Flow<List<UsageRow>>
 
+    @Query("UPDATE messages SET reasoningTraceJson = NULL WHERE chatId = :chatId")
+    abstract suspend fun clearReasoningTraces(chatId: String)
+
     @Query("UPDATE messages SET status = 'CANCELLED' WHERE status = 'STREAMING'")
     abstract suspend fun markInterruptedStreams()
 
