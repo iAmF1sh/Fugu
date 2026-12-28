@@ -77,7 +77,6 @@ import dev.fish.fugu.tools.system.StopCommandTool
 import dev.fish.fugu.tools.weather.WeatherTool
 import dev.fish.fugu.tools.web.ReadWebpageTool
 import dev.fish.fugu.tools.web.WebSearchTool
-import dev.fish.fugu.tools.UseSkillTool
 import dev.fish.fugu.tools.agents.CheckSubagentsTool
 import dev.fish.fugu.tools.agents.RunSubagentTool
 import dev.fish.fugu.tools.agents.RunSwarmTool
