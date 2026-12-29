@@ -36,7 +36,7 @@ Fugu talks to the model provider you choose and hands the model a set of tools. 
 
 It is only a client. There is no backend, no sign-up and no telemetry. Chats live in a local database, API keys are encrypted with the Android Keystore, and the app talks to your provider directly.
 
-The project is at version 0.4.2, so expect some rough edges. Bug reports are welcome.
+The project is at version 0.4.3, so expect some rough edges. Bug reports are welcome.
 
 ## Features
 
