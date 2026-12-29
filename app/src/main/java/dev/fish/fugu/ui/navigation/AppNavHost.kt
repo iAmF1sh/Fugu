@@ -50,6 +50,8 @@ import dev.fish.fugu.feature.settings.RemindersScreen
 import dev.fish.fugu.feature.settings.DeviceAccessScreen
 import dev.fish.fugu.feature.settings.PhoneUsePageScreen
 import dev.fish.fugu.feature.settings.PhoneUseSettingsScreen
+import dev.fish.fugu.feature.settings.SubagentSettingsScreen
+import dev.fish.fugu.feature.settings.SubagentTypeScreen
 import dev.fish.fugu.feature.settings.MemorySettingsScreen
 import dev.fish.fugu.feature.settings.NetworkSettingsScreen
 import dev.fish.fugu.feature.settings.NotificationSettingsScreen
@@ -142,6 +144,7 @@ private fun AppNavGraph(start: Any, chatToOpen: String?, onChatOpened: () -> Uni
                     notifications = { navController.navigate(NotificationSettingsRoute) },
                     assistantInvoke = { navController.navigate(AssistantInvokeRoute) },
                     phoneUse = { navController.navigate(PhoneUseRoute) },
+                    subagents = { navController.navigate(SubagentSettingsRoute) },
                     mcp = { navController.navigate(McpServersRoute) },
                     skills = { navController.navigate(SkillsRoute) },
                     usage = { navController.navigate(UsageRoute) },
@@ -251,6 +254,16 @@ private fun AppNavGraph(start: Any, chatToOpen: String?, onChatOpened: () -> Uni
         screen<DeviceAccessRoute>(backMotion) { DeviceAccessScreen(onBack = navController::popBackStack) }
         screen<NotificationSettingsRoute>(backMotion) { NotificationSettingsScreen(onBack = navController::popBackStack) }
         screen<AssistantInvokeRoute>(backMotion) { AssistantInvokeSettingsScreen(onBack = navController::popBackStack) }
+        screen<SubagentSettingsRoute>(backMotion) {
+            SubagentSettingsScreen(
+                onBack = navController::popBackStack,
+                onEditType = { navController.navigate(SubagentTypeRoute(it)) },
+                onOpenPhoneUse = { navController.navigate(PhoneUseRoute) },
+            )
+        }
+        screen<SubagentTypeRoute>(backMotion) { entry ->
+            SubagentTypeScreen(typeId = entry.toRoute<SubagentTypeRoute>().typeId, onDone = navController::popBackStack)
+        }
         screen<PhoneUseRoute>(backMotion) {
             PhoneUseSettingsScreen(onBack = navController::popBackStack, onOpenPage = { navController.navigate(PhoneUsePageRoute(it)) })
         }

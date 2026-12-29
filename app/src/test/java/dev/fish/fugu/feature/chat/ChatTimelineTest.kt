@@ -42,6 +42,17 @@ class ChatTimelineTest {
     )
 
     @Test
+    fun `reports that come one after another are one block`() {
+        fun report(id: String) = row(MessageRole.USER, "report").copy(contextNote = """<subagent id="$id" title="t">""")
+        val messages = listOf(row(MessageRole.USER, "go"), report("a"), report("b"), row(MessageRole.ASSISTANT, "ok"), report("c"))
+
+        val notices = ChatTimeline.build(messages, draft = null).filterIsInstance<ChatItem.SubagentNotice>()
+
+        assertEquals(listOf(listOf("a", "b"), listOf("c")), notices.map { it.subagentIds })
+        assertEquals(messages[1].id, notices.first().id)
+    }
+
+    @Test
     fun `a compaction becomes a divider and old turns wait behind load earlier`() {
         val simple = listOf(row(MessageRole.USER, "old"), row(MessageRole.ASSISTANT, "old answer"), row(MessageRole.COMPACTION, "summary"))
         val withCompaction = ChatTimeline.build(simple, draft = null)
