@@ -1,5 +1,7 @@
 -dontwarn org.slf4j.**
 -keep class dev.fish.fugu.system.shell.ShellUserService { <init>(); }
+-keep class dev.fish.fugu.system.server.PhoneServer { <init>(); }
+-keep class dev.fish.fugu.system.server.PhoneServerMain { public static void main(java.lang.String[]); }
 -keep class org.scilab.forge.jlatexmath.** { *; }
 -keep class ru.noties.jlatexmath.** { *; }
 -keep class dev.fish.fugu.tools.phone.PhoneScriptBridge { public *; }
