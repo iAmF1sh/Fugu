@@ -46,7 +46,6 @@ import dev.fish.fugu.data.settings.SecretCipher
 import dev.fish.fugu.data.settings.SettingsRepository
 import dev.fish.fugu.llm.ChatCompletionClient
 import dev.fish.fugu.llm.KeyPool
-import dev.fish.fugu.llm.ToolCall
 import dev.fish.fugu.mcp.McpToolbox
 import dev.fish.fugu.mcp.auth.McpOAuth
 import dev.fish.fugu.mcp.auth.McpSignIn
@@ -73,6 +72,17 @@ import dev.fish.fugu.tools.phone.PhoneScreenshotTool
 import dev.fish.fugu.tools.ShowChartTool
 import dev.fish.fugu.tools.ShowDiagramTool
 import dev.fish.fugu.tools.ShowUiTool
+import dev.fish.fugu.tools.UseSkillTool
+import dev.fish.fugu.data.settings.AgentSettings
+import dev.fish.fugu.skills.BuiltInSkills
+import dev.fish.fugu.tools.agents.CheckSubagentsTool
+import dev.fish.fugu.tools.agents.RunSubagentTool
+import dev.fish.fugu.tools.agents.RunSwarmTool
+import dev.fish.fugu.tools.agents.StopSubagentTool
+import dev.fish.fugu.tools.phone.drivesPhone
+import dev.fish.fugu.skills.SkillInstaller
+import dev.fish.fugu.skills.SkillSearchClient
+import dev.fish.fugu.skills.SkillStore
 import dev.fish.fugu.tools.system.RunCommandTool
 import dev.fish.fugu.tools.system.StopCommandTool
 import dev.fish.fugu.tools.system.RunPythonTool
@@ -95,10 +105,6 @@ import dev.fish.fugu.tools.reminders.SetTimerTool
 import dev.fish.fugu.system.files.DeviceFiles
 import dev.fish.fugu.system.files.ShellRemoval
 import dev.fish.fugu.system.python.PythonRuntime
-import dev.fish.fugu.skills.SkillInstaller
-import dev.fish.fugu.skills.SkillSearchClient
-import dev.fish.fugu.skills.SkillStore
-import dev.fish.fugu.tools.UseSkillTool
 import dev.fish.fugu.tools.files.EditFileTool
 import dev.fish.fugu.tools.files.ListFilesTool
 import dev.fish.fugu.tools.files.ReadFileTool
@@ -128,8 +134,6 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.jsonObject
 import java.io.File
 
 class AppContainer(context: Context) {
@@ -151,11 +155,12 @@ class AppContainer(context: Context) {
     val reminders = ReminderRepository(database.reminderDao(), ReminderAlarms(appContext))
     val memories = MemoryStore(database.memoryDao(), EmbeddingClient(httpClients), settings.settings.map { it.tools.memory })
 
+    private val agentSettings = settings.settings.map { it.agents }.distinctUntilChanged().stateIn(applicationScope, SharingStarted.Eagerly, AgentSettings())
     private val networkWatch = NetworkWatch(appContext)
     val health = DeviceHealth(appContext, networkWatch, { visibility.isVisible.value }, { BackgroundWorkService.running })
     val keepAlive = WorkKeepAlive(appContext, networkWatch, health)
 
-    val skills = SkillStore(File(appContext.filesDir, SKILLS_DIR))
+    val skills = SkillStore(File(appContext.filesDir, SKILLS_DIR)) { BuiltInSkills.load(appContext.assets) }
     val skillInstaller = SkillInstaller(httpClients, skills)
     val skillSearch = SkillSearchClient(httpClients)
     val backup = BackupManager(appContext, database.chatDao(), database.messageDao(), database.folderDao(), database.memoryDao(), settings, attachments, skills)
@@ -237,6 +242,10 @@ class AppContainer(context: Context) {
             AskUserTool(prompts),
             UseSkillTool(skills),
             TodoWriteTool(),
+            RunSubagentTool { agentSettings.value },
+            RunSwarmTool(),
+            CheckSubagentsTool(),
+            StopSubagentTool(),
             MemorySaveTool(memories),
             MemoryUpdateTool(memories),
             MemoryDeleteTool(memories),
@@ -325,10 +334,7 @@ class AppContainer(context: Context) {
         applicationScope.launch(Dispatchers.IO) { incognitoDirectory.deleteRecursively() }
     }
 
-    private fun ToolCall.drivesPhone(): Boolean = name in PHONE_TOOLS || (name == RunPythonTool.NAME && runCatching { RunPythonTool.usesPhone(Json.parseToJsonElement(arguments).jsonObject) }.getOrDefault(false))
-
     private companion object {
-        val PHONE_TOOLS = setOf(PhoneScreenTool.NAME, PhoneScreenshotTool.NAME, PhoneActionTool.NAME, PhoneHandoffTool.NAME)
         const val FILE_STAGING_DIR = "file-staging"
         const val UPLOADS_DIR = "uploads"
         const val MODEL_CATALOG_DIR = "model-catalog"

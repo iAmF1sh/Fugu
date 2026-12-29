@@ -147,8 +147,8 @@ fun AssistantReply(
     showUsage: Boolean,
     typing: TypingStyle,
     isSpeaking: Boolean,
-    onRegenerate: () -> Unit,
-    onContinue: () -> Unit,
+    onRegenerate: (() -> Unit)?,
+    onContinue: (() -> Unit)?,
     onToggleSpeech: () -> Unit,
     onSend: (String) -> Unit,
     onApproval: (ToolCallUi, ApprovalDecision) -> Unit,
@@ -160,6 +160,9 @@ fun AssistantReply(
     changes: ReplyChanges? = null,
     changesStyle: ChangesStyle = ChangesStyle.COMPACT,
     onOpenChanges: (() -> Unit)? = null,
+    canSpeak: Boolean = true,
+    subagents: List<SubagentUi> = emptyList(),
+    onOpenSubagents: () -> Unit = {},
 ) {
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         val awaitingAvatar = avatarHandoff?.isActive == true
@@ -198,7 +201,8 @@ fun AssistantReply(
         reply.retry?.let { RetryBanner(it) }
         reply.end?.let { end -> ReplyExtras(end, onSend) }
         if (changes != null && onOpenChanges != null && changesStyle == ChangesStyle.BLOCK) ChangesChip(changes, onOpenChanges)
-        ReplyFooter(reply, showUsage, isSpeaking, onRegenerate, onToggleSpeech, onFork, pinned, onTogglePin)
+        if (subagents.isNotEmpty() && !reply.isActive) SubagentTrace(subagents, onOpenSubagents)
+        ReplyFooter(reply, showUsage, isSpeaking, canSpeak, onRegenerate, onToggleSpeech, onFork, pinned, onTogglePin)
     }
 }
 
@@ -214,7 +218,8 @@ private fun ReplyFooter(
     reply: ChatItem.Reply,
     showUsage: Boolean,
     isSpeaking: Boolean,
-    onRegenerate: () -> Unit,
+    canSpeak: Boolean,
+    onRegenerate: (() -> Unit)?,
     onToggleSpeech: () -> Unit,
     onFork: (() -> Unit)?,
     pinned: Boolean,
@@ -232,12 +237,14 @@ private fun ReplyFooter(
             ActionIcon(MaterialSymbols.Rounded.Content_copy, stringResource(R.string.chat_copy)) { scope.launch { clipboard.copyText(end.fullText) } }
             quoteSink?.let { quote -> ActionIcon(MaterialSymbols.Rounded.Format_quote, stringResource(R.string.chat_quote)) { quote(end.fullText) } }
         }
-        if (isSpeaking) {
-            ActionIcon(MaterialSymbols.Rounded.Stop_circle, stringResource(R.string.chat_stop_speaking), onClick = onToggleSpeech)
-        } else if (end != null && end.fullText.isNotEmpty()) {
-            ActionIcon(MaterialSymbols.Rounded.Volume_up, stringResource(R.string.chat_speak), onClick = onToggleSpeech)
+        if (isSpeaking || (canSpeak && end != null && end.fullText.isNotEmpty())) {
+            ActionIcon(
+                if (isSpeaking) MaterialSymbols.Rounded.Stop_circle else MaterialSymbols.Rounded.Volume_up,
+                stringResource(if (isSpeaking) R.string.chat_stop_speaking else R.string.chat_speak),
+                onClick = onToggleSpeech,
+            )
         }
-        if (end != null && end.isLatest) {
+        if (end != null && end.isLatest && onRegenerate != null) {
             ActionIcon(MaterialSymbols.Rounded.Refresh, stringResource(R.string.chat_regenerate), onClick = onRegenerate)
         }
         if (end != null && onFork != null) {

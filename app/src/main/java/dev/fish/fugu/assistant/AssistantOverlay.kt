@@ -5,6 +5,7 @@ import android.content.pm.PackageManager
 import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -65,6 +66,10 @@ import dev.fish.fugu.data.settings.AssistantLayout
 import dev.fish.fugu.data.settings.AssistantSettings
 import dev.fish.fugu.data.settings.InvokeInput
 import dev.fish.fugu.feature.chat.ChatInput
+import dev.fish.fugu.feature.chat.ApprovalCard
+import dev.fish.fugu.feature.chat.FloatingSubagents
+import dev.fish.fugu.feature.chat.SubagentActions
+import dev.fish.fugu.feature.chat.SubagentList
 import dev.fish.fugu.feature.chat.QueueControls
 import dev.fish.fugu.feature.chat.ChatViewModel
 import dev.fish.fugu.feature.chat.MessageList
@@ -125,6 +130,10 @@ internal fun AssistantOverlayContent(
     val error by viewModel.errors.collectAsStateWithLifecycle()
     val speakingId by viewModel.speakingId.collectAsStateWithLifecycle()
     val prompt by viewModel.pendingPrompt.collectAsStateWithLifecycle()
+    val subagents by viewModel.subagents.collectAsStateWithLifecycle()
+    val currentSubagents = remember(state.messages, subagents) { SubagentList.current(state.messages, subagents) }
+    var subagentsOpen by remember(activation) { mutableStateOf(false) }
+    if (currentSubagents.isEmpty()) subagentsOpen = false
     var input by remember(activation) { mutableStateOf("") }
     val dictationModel = appViewModel(key = "overlay-dictation-$activation") { DictationViewModel(it.newVoiceRecorder(), it.transcriptions, it.settings, it.localSpeech) }
     val dictation = rememberDictationControls(
@@ -188,6 +197,9 @@ internal fun AssistantOverlayContent(
         onBackHandler {
             val handled = if (lightbox.isOpen) {
                 lightbox.dismiss()
+                true
+            } else if (subagentsOpen) {
+                subagentsOpen = false
                 true
             } else {
                 menu.back()
@@ -301,6 +313,17 @@ internal fun AssistantOverlayContent(
                 if (asked != null) {
                     PromptPanel(asked, onAnswer = { viewModel.answerPrompt(asked, it) }, modifier = composerModifier)
                 } else {
+                    Column(composerModifier) {
+                    subagents.firstOrNull { it.approval != null }?.let { asking ->
+                        ApprovalCard(asking.approval!!, onDecision = { viewModel.respondToSubagent(asking, it) }, Modifier.padding(bottom = 8.dp), askedBy = asking.title)
+                    }
+                    FloatingSubagents(
+                        subagents = currentSubagents,
+                        expanded = subagentsOpen,
+                        onExpand = { subagentsOpen = true },
+                        actions = SubagentActions(onOpen = { onOpenInApp(it) }, onStop = viewModel::stopSubagent, onStopAll = viewModel::stopSubagents),
+                        modifier = Modifier.padding(bottom = 6.dp),
+                    )
                     ChatInput(
                         text = input,
                         onTextChange = { input = it },
@@ -328,8 +351,8 @@ internal fun AssistantOverlayContent(
                         dictation = dictation,
                         focusRequester = focusRequester,
                         skills = rememberSlashSkills(),
-                        modifier = composerModifier,
                     )
+                    }
                 }
             }
             AttachMenuLayer(

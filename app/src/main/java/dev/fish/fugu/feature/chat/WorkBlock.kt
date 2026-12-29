@@ -31,7 +31,10 @@ import dev.fish.fugu.tools.files.WriteFileTool
 import dev.fish.fugu.tools.optionalArray
 import dev.fish.fugu.tools.optionalInt
 import dev.fish.fugu.tools.optionalString
+import dev.fish.fugu.subagents.SubagentReport
 import dev.fish.fugu.tools.ShowChartTool
+import dev.fish.fugu.tools.agents.RunSubagentTool
+import dev.fish.fugu.tools.agents.RunSwarmTool
 import dev.fish.fugu.tools.ShowDiagramTool
 import dev.fish.fugu.system.control.PhoneSay
 import dev.fish.fugu.tools.phone.PhoneActionTool
@@ -212,6 +215,8 @@ private data class ToolLook(val icon: ImageVector, val title: UiText) {
                 )
                 ShowChartTool.NAME -> UiText.Resource(R.string.chat_tool_chart, listOf(args.optionalString("title").orEmpty()))
                 ShowDiagramTool.NAME -> UiText.Resource(R.string.chat_tool_diagram, listOf(args.optionalString("title").orEmpty()))
+                RunSubagentTool.NAME -> UiText.Resource(R.string.chat_tool_subagent, listOf(args.optionalString("title").orEmpty()))
+                RunSwarmTool.NAME -> UiText.Resource(R.string.chat_tool_swarm, listOf(args.optionalString("title").orEmpty()))
                 RunPythonTool.NAME -> UiText.Resource(if (running) R.string.chat_tool_running_python else R.string.chat_tool_python)
                 ListFilesTool.NAME -> UiText.Resource(R.string.chat_tool_list_files, listOf(fileName(args.optionalString("path"))))
                 ReadFileTool.NAME -> UiText.Resource(
@@ -231,9 +236,12 @@ private data class ToolLook(val icon: ImageVector, val title: UiText) {
         fun readableResult(call: ToolCallUi): String {
             val raw = call.result.orEmpty()
             val search = if (call.name == WebSearchTool.NAME) runCatching { json.decodeFromString(SearchResults.serializer(), raw) }.getOrNull() else null
+            if (call.name == RunSubagentTool.NAME || call.name == RunSwarmTool.NAME) return SubagentReport.readable(raw).shortened()
             val text = search?.results?.joinToString("\n") { "• ${it.title}\n  ${it.url}" } ?: raw
-            return if (text.length > MAX_RESULT_CHARS) text.take(MAX_RESULT_CHARS) + "…" else text
+            return text.shortened()
         }
+
+        private fun String.shortened(): String = if (length > MAX_RESULT_CHARS) take(MAX_RESULT_CHARS) + "…" else this
 
         private fun phoneStep(args: JsonObject): String = PhoneSay.clean(args.optionalString("say")) ?: listOfNotNull(
             args.optionalString("action")?.replace('_', ' '),
